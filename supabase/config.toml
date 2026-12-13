@@ -1,0 +1,15 @@
+project_id = "oiarpwugrfaytlpmucvm"
+
+# Totes les funcions fan la seva pròpia comprovació d'accés
+# (secret intern, OIDC de GitHub Actions o usuari membre de l'equip).
+[functions.notificar]
+verify_jwt = false
+
+[functions.vapid]
+verify_jwt = false
+
+[functions.ingesta]
+verify_jwt = false
+
+[functions.aprobadas]
+verify_jwt = false

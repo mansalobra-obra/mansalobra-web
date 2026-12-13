@@ -1,0 +1,105 @@
+# Executa el que s'ha decidit a l'app:
+#  - Aprovat  -> fusiona la branca del blog a main (Vercel ho publica sol)
+#  - Canvis   -> ho apunta a blog/FEEDBACK.md perquè l'agent ho refaci
+#  - Descartat -> ho apunta a FEEDBACK i esborra la branca
+name: Executar decisions de l'app
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: executar
+  cancel-in-progress: false
+
+jobs:
+  executar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Decisions pendents
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          curl -sS --fail-with-body "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/aprobadas?tipo=blog" \
+            -H "Authorization: Bearer $TOKEN" > decisiones.json
+          cat decisiones.json
+      - name: Aplicar
+        run: |
+          set -euo pipefail
+          git config user.name "Mans a l'Obra (app)"
+          git config user.email "reformesmansalobra@gmail.com"
+          pip install --quiet markdown
+          python3 - <<'PY'
+          import json, subprocess, datetime, os, urllib.request, pathlib
+          API = "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/aprobadas"
+          TOKEN = os.environ["TOKEN"]
+          d = json.load(open("decisiones.json"))
+          GEN = {"blog/index.html", "blog/ca/index.html", "sitemap.xml"}
+          def sh(*a, check=True):
+              r = subprocess.run(a, capture_output=True, text=True)
+              if check and r.returncode: raise RuntimeError(" ".join(a) + "\n" + r.stdout + r.stderr)
+              return r
+          def avisar(body):
+              req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST",
+                    headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+              print(urllib.request.urlopen(req).read().decode())
+          def construir():
+              if pathlib.Path("blog/build.py").exists(): sh("python3", "blog/build.py")
+          def feedback(linea):
+              f = pathlib.Path("blog/FEEDBACK.md")
+              t = f.read_text(encoding="utf-8") if f.exists() else "# Feedback para el agente del blog\n"
+              cab, _, resto = t.partition("\n- ")
+              f.write_text(cab + "\n- " + linea + ("\n- " + resto if resto else "\n"), encoding="utf-8")
+          hoy = datetime.date.today().strftime("%d/%m/%Y")
+          cambios = False
+          for p in d.get("aprobadas", []):
+              rama = p.get("clave") or ""
+              try:
+                  sh("git", "fetch", "origin", f"{rama}:refs/remotes/origin/{rama}")
+                  r = sh("git", "merge", "--no-ff", "-m", f"Publica: {p['titulo']}", f"origin/{rama}", check=False)
+                  if r.returncode:
+                      conf = set(sh("git", "diff", "--name-only", "--diff-filter=U").stdout.split())
+                      if conf and conf <= GEN:
+                          for c in conf: sh("git", "checkout", "--theirs", c)
+                          construir(); sh("git", "add", "-A")
+                          sh("git", "commit", "--no-edit")
+                      else:
+                          sh("git", "merge", "--abort", check=False)
+                          raise RuntimeError("Conflicte en: " + ", ".join(sorted(conf)))
+                  construir(); sh("git", "add", "-A")
+                  sh("git", "commit", "-m", "Blog: regenera índex i sitemap", check=False)
+                  sh("git", "push", "origin", "HEAD:main")
+                  sh("git", "push", "origin", "--delete", rama, check=False)
+                  slug = next((x["slug"] for x in p["contenido"].get("posts", []) if x.get("idioma") == "es"), "")
+                  url = f"https://www.mansalobra.com/blog/{slug}/" if slug else "https://www.mansalobra.com/blog/"
+                  avisar({"id": p["id"], "ok": True, "resultado": "Publicado en " + url, "url": url})
+              except Exception as e:
+                  print("ERROR", e)
+                  sh("git", "reset", "--hard", "origin/main", check=False)
+                  avisar({"id": p["id"], "ok": False, "resultado": str(e)[:400]})
+          for p in d.get("cambios", []):
+              feedback(f"{hoy} · {p.get('decidido_por') or 'Equipo'} pide CAMBIOS en «{p['titulo']}» (rama {p.get('clave')}): {p.get('comentario') or ''}. El agente debe rehacerlo en la misma rama.")
+              cambios = True
+              avisar({"id": p["id"], "atendida": True, "resultado": "anotado en FEEDBACK"})
+          for p in d.get("rechazadas", []):
+              motivo = p.get("comentario") or "sin motivo"
+              feedback(f"{hoy} · {p.get('decidido_por') or 'Equipo'} DESCARTA «{p['titulo']}»: {motivo}. No volver a proponer este enfoque.")
+              cambios = True
+              if p.get("clave"): sh("git", "push", "origin", "--delete", p["clave"], check=False)
+              avisar({"id": p["id"], "atendida": True, "resultado": "descartada y rama borrada"})
+          if cambios:
+              sh("git", "add", "blog/FEEDBACK.md")
+              sh("git", "commit", "-m", "Blog: feedback de l'equip des de l'app")
+              sh("git", "push", "origin", "HEAD:main")
+          PY
