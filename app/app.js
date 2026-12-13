@@ -15,13 +15,14 @@ const NOM_AREA = { marketing: 'Marketing', clientes: 'Clientes', operaciones: 'O
 const NOM_TIPO = { blog: 'Artículo del blog', post: 'Instagram y Facebook', reel: 'Vídeo', carrusel: 'Carrusel (Instagram y Facebook)', historia: 'Historia' };
 const NOM_ESTADO = { pendiente: 'Pendiente', cambios: 'Cambios pedidos', aprobada: 'Aprobada', ejecutando: 'Publicando…', publicada: 'Publicada', rechazada: 'Descartada', error: 'Error' };
 const PROXIMAMENTE = {
-  clientes: ['Los presupuestos que pide la gente en la calculadora de la web, con su estado.', 'Recordatorios para no dejar a nadie sin respuesta.'],
+  clientes: ['Recordatorios para no dejar a nadie sin respuesta.'],
   operaciones: ['Las obras en curso, con fechas de inicio y de entrega.', 'Fotos y vídeos de cada obra (antes y después), que luego usa el agente para las redes.', 'Qué toca hacer cada día y quién va.'],
   administracion: ['Presupuestos enviados y aceptados.', 'Facturas emitidas y cobradas, y gastos de material.', 'Avisos de impuestos y plazos.'],
 };
 
 const S = { email: null, nombre: null, propuestas: [], avisos: [], filtroMk: 'pendientes', cargado: false,
-  contactos: [], miembros: [], eventos: {}, cf: { estado: '', tipo: '', muni: '', q: '' } };
+  contactos: [], miembros: [], eventos: {}, cf: { estado: '', tipo: '', muni: '', q: '' },
+  ops: [], opev: {}, of: '', cvista: 'op' };
 const EST_CT = { por_contactar: 'Por contactar', contactado: 'Contactado', visitado: 'Visitado', interesado: 'Interesado', colaboracion: 'Colaboramos', descartado: 'Descartado' };
 const TIPO_CT = { administrador: 'Administración de fincas', inmobiliaria: 'Inmobiliaria', arquitecto: 'Arquitecto', interiorista: 'Interiorista', materiales: 'Tienda de materiales', aseguradora: 'Aseguradora', inversor: 'Inversor', profesional: 'Profesional de oficio', otro: 'Otro' };
 const CANAL = { llamada: 'Llamada', visita: 'Visita', email: 'Email', whatsapp: 'WhatsApp', otro: 'Otro' };
@@ -114,12 +115,14 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') pintarNuevaC
 
 // ---------------------------------------------------------------- dades
 async function cargar() {
-  const [p, a, c, m] = await Promise.all([
+  const [p, a, c, m, o] = await Promise.all([
     sb.from('propuestas').select('*').order('created_at', { ascending: false }).limit(150),
     sb.from('avisos').select('*').order('created_at', { ascending: false }).limit(40),
     sb.from('contactos').select('*').order('nombre').limit(3000),
     sb.from('miembros').select('nombre,email').eq('activo', true),
+    sb.from('oportunidades').select('*').order('created_at', { ascending: false }).limit(2000),
   ]);
+  if (!o.error) S.ops = o.data;
   if (!p.error) S.propuestas = p.data;
   if (!a.error) S.avisos = a.data;
   if (!c.error) S.contactos = c.data;
@@ -134,12 +137,14 @@ function tiempoReal() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'propuestas' }, async () => { await cargar(); pintar(); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'avisos' }, async () => { await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'contactos' }, async () => { if (editando()) return; await cargar(); pintar(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'oportunidades' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .subscribe();
 }
 
 const editando = () => { const a = document.activeElement; return a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && a.id !== 'q'; };
 const paraHoy = () => S.contactos.filter((c) => c.proximo_fecha && c.proximo_fecha <= hoyISO() && c.estado !== 'descartado')
   .sort((a, b) => a.proximo_fecha.localeCompare(b.proximo_fecha));
+const opsHoy = () => S.ops.filter((o) => o.estado === 'nuevo' || (o.proximo_fecha && o.proximo_fecha <= hoyISO() && !['terminado', 'perdido'].includes(o.estado)));
 const pendientes = (area) => S.propuestas.filter((p) => p.estado === 'pendiente' && (!area || p.area === area));
 
 // ---------------------------------------------------------------- vistes
@@ -190,7 +195,8 @@ function vistaInicio() {
     <h2>Hola${S.nombre ? ', ' + esc(S.nombre) : ''}</h2>
     <h3>Necesita tu OK (${pend.length})</h3>
     ${pend.length ? pend.map((p) => tarjeta(p)).join('') : '<div class="vacio">Nada pendiente. Todo al día 👌</div>'}
-    ${paraHoy().length ? `<h3>Contactos para hoy (${paraHoy().length})</h3><div class="lista">${paraHoy().slice(0, 6).map(filaCt).join('')}</div>` : ''}
+    ${opsHoy().length ? `<h3>Clientes por atender (${opsHoy().length})</h3><div class="lista">${opsHoy().slice(0, 8).map(filaOp).join('')}</div>` : ''}
+    ${paraHoy().length ? `<h3>Colaboradores para hoy (${paraHoy().length})</h3><div class="lista">${paraHoy().slice(0, 6).map(filaCt).join('')}</div>` : ''}
     <h3>Últimos avisos</h3>${listaAvisos(S.avisos.slice(0, 12))}`;
 }
 
@@ -255,14 +261,20 @@ function listaCtHTML() {
     ${l.length ? `<div class="lista">${l.slice(0, 400).map(filaCt).join('')}</div>` : '<div class="vacio">Ningún contacto con estos filtros.</div>'}`;
 }
 
+function segClientes() {
+  const n = S.ops.filter((o) => o.estado === 'nuevo').length;
+  return `<div class="seg" role="group" aria-label="Vista"><button data-cv="op" aria-pressed="${S.cvista === 'op'}">Clientes${n ? ' (' + n + ' nuevos)' : ''}</button><button data-cv="ct" aria-pressed="${S.cvista === 'ct'}">Colaboradores</button></div>`;
+}
+
 function vistaClientes() {
+  if (S.cvista === 'op') return `<h2>Clientes</h2>${segClientes()}<p class="muted">Gente que quiere hacer una obra: de la primera llamada a la obra terminada.</p>${vistaOps()}`;
   const f = S.cf;
   const cuenta = (e) => S.contactos.filter((c) => (!f.tipo || c.tipo === f.tipo) && (!e || c.estado === e)).length;
   const munis = [...new Set(S.contactos.map((c) => c.municipio).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   const tipos = [...new Set(S.contactos.map((c) => c.tipo))];
   const hoy = paraHoy();
-  return `<h2>Clientes</h2>
-    <p class="muted">Administraciones de fincas e inmobiliarias. Apunta cada llamada o visita, qué han dicho y cuándo volver.</p>
+  return `<h2>Clientes</h2>${segClientes()}
+    <p class="muted">Administraciones de fincas, inmobiliarias y otros colaboradores. Apunta cada llamada o visita, qué han dicho y cuándo volver.</p>
     ${hoy.length ? `<h3>Para hoy (${hoy.length})</h3><div class="lista">${hoy.map(filaCt).join('')}</div><h3>Todos</h3>` : ''}
     <div class="chips" role="group" aria-label="Estado">
       <button data-est="" aria-pressed="${!f.estado}">Todos ${cuenta('')}</button>
@@ -390,21 +402,150 @@ async function guardarCt(form) {
   await cargar(); location.hash = 'ct/' + r.data.id; pintar();
 }
 
+// ---------------------------------------------------------------- clients (oportunitats)
+const EST_OP = { nuevo: 'Nuevo', contactado: 'Contactado', visita: 'Visita', presupuesto: 'Presupuesto enviado', aceptado: 'Aceptado', en_obra: 'En obra', terminado: 'Terminado', perdido: 'Perdido' };
+const ORIGEN = { web: 'Calculadora web', whatsapp: 'WhatsApp', telefono: 'Teléfono', recomendacion: 'Recomendación', colaborador: 'Colaborador', redes: 'Redes', otro: 'Otro' };
+const eurF = (n) => n == null ? '' : String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+const waLink = (t) => { const d = digitos(t); return d ? 'https://wa.me/' + (d.length === 9 ? '34' + d : d) : ''; };
+const fechaHora = (iso) => new Date(iso).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function filaOp(o) {
+  const prox = o.estado === 'visita' && o.visita_fecha ? `<small>Visita: ${esc(fechaHora(o.visita_fecha))}</small>`
+    : o.proximo_fecha ? `<small class="${o.proximo_fecha <= hoyISO() ? 'tarde' : ''}">${esc(o.proximo_paso || 'Seguimiento')} · ${esc(diaCorto(o.proximo_fecha))}</small>` : '';
+  const precio = o.importe_presupuesto ? eurF(o.importe_presupuesto) : o.precio_min ? `${eurF(o.precio_min)}–${eurF(o.precio_max)}` : '';
+  return `<a class="fila" href="#op/${o.id}"><span><b>${esc(o.nombre)}</b><small>${esc([o.servicio, o.municipio, precio].filter(Boolean).join(' · '))}</small>${prox}</span>
+    <span class="tag op-${esc(o.estado)}">${esc(EST_OP[o.estado])}</span></a>`;
+}
+
+function vistaOps() {
+  const f = S.of, abiertas = (o) => !['terminado', 'perdido'].includes(o.estado);
+  const cuenta = (e) => S.ops.filter((o) => (e ? o.estado === e : abiertas(o))).length;
+  const lista = S.ops.filter((o) => (f ? o.estado === f : abiertas(o)));
+  const nuevos = S.ops.filter((o) => o.estado === 'nuevo').length;
+  return `${nuevos ? `<div class="banner"><p><b>${nuevos} cliente${nuevos > 1 ? 's' : ''} nuevo${nuevos > 1 ? 's' : ''}</b> esperando que les llaméis.</p></div>` : ''}
+    <div class="chips" role="group" aria-label="Estado">
+      <button data-of="" aria-pressed="${!f}">En marcha ${cuenta('')}</button>
+      ${Object.keys(EST_OP).map((e) => `<button data-of="${e}" aria-pressed="${f === e}">${EST_OP[e]} ${cuenta(e)}</button>`).join('')}</div>
+    ${lista.length ? `<div class="lista">${lista.map(filaOp).join('')}</div>` : '<div class="vacio">Aún no hay clientes aquí. Cuando alguien pida que le llaméis desde la calculadora de la web, aparecerá solo.</div>'}
+    <a class="btn line full" href="#op/nuevo" style="margin-top:14px">+ Añadir cliente</a>`;
+}
+
+function vistaOp(id) {
+  const o = S.ops.find((x) => x.id === id);
+  if (!o) return S.cargado ? '<p><a href="#clientes">← Clientes</a></p><div class="vacio">Este cliente ya no existe.</div>' : '';
+  if (!S.opev[id]) cargarOpEv(id);
+  const ev = S.opev[id] || [];
+  const det = (o.resumen || '').split(' · ').filter(Boolean);
+  const sig = { nuevo: 'contactado', contactado: 'visita', visita: 'presupuesto', presupuesto: 'aceptado', aceptado: 'en_obra', en_obra: 'terminado', terminado: 'terminado', perdido: 'perdido' }[o.estado];
+  return `<p><a href="#clientes">← Clientes</a></p>
+  <article class="card">
+    <div class="meta"><span class="tag op-${esc(o.estado)}">${esc(EST_OP[o.estado])}</span><span>${esc(ORIGEN[o.origen] || o.origen)}</span><span>· ${esc(fecha(o.created_at))}</span></div>
+    <h4>${esc(o.nombre)}</h4>
+    <p class="muted">${esc([o.servicio, o.municipio, o.cuando].filter(Boolean).join(' · '))}</p>
+    <div class="links">${o.telefono ? `<a href="tel:${digitos(o.telefono)}">📞 Llamar</a><a href="${waLink(o.telefono)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${o.email ? `<a href="mailto:${esc(o.email)}">✉️ Email</a>` : ''}${o.direccion ? `<a href="https://maps.google.com/?q=${encodeURIComponent(o.direccion + ', ' + (o.municipio || ''))}" target="_blank" rel="noopener">📍 Cómo llegar</a>` : ''}</div>
+    ${o.telefono ? `<p style="margin:8px 0 0"><b>${esc(o.telefono)}</b>${o.email ? ' · ' + esc(o.email) : ''}</p>` : ''}
+    ${o.precio_min ? `<div class="comentario"><b>Calculadora:</b> ${eurF(o.precio_min)} – ${eurF(o.precio_max)} (sin IVA)${det.length ? '<br>' + esc(det.join(' · ')) : ''}</div>` : ''}
+    ${o.mensaje ? `<div class="comentario">${esc(o.mensaje)}</div>` : ''}
+    ${o.visita_fecha ? `<div class="comentario"><b>Visita:</b> ${esc(fechaHora(o.visita_fecha))}</div>` : ''}
+    ${o.importe_presupuesto ? `<div class="comentario"><b>Presupuesto enviado:</b> ${eurF(o.importe_presupuesto)} (sin IVA)</div>` : ''}
+    ${o.proximo_fecha || o.proximo_paso ? `<div class="comentario"><b>Próximo paso:</b> ${esc(o.proximo_paso || 'Seguimiento')}${o.proximo_fecha ? ' · ' + esc(diaCorto(o.proximo_fecha)) : ''}</div>` : ''}
+    ${o.estado === 'perdido' && o.motivo_perdida ? `<div class="comentario"><b>Por qué se perdió:</b> ${esc(o.motivo_perdida)}</div>` : ''}
+    ${o.notas ? `<div class="comentario">${esc(o.notas)}</div>` : ''}
+    <p class="muted" style="margin:10px 0 0;font-size:14px">Lo lleva: <b>${esc(o.responsable || 'nadie todavía')}</b></p>
+  </article>
+  <h3>Apuntar</h3>
+  <form id="f-opev" class="card form" data-id="${o.id}">
+    <div class="seg" role="radiogroup" aria-label="Cómo">${['llamada', 'whatsapp', 'visita', 'nota'].map((k, i) => `<label><input type="radio" name="canal" value="${k}" ${i === 0 ? 'checked' : ''}><span>${{ llamada: 'Llamada', whatsapp: 'WhatsApp', visita: 'Visita', nota: 'Nota' }[k]}</span></label>`).join('')}</div>
+    <label for="op-txt">Qué ha pasado</label>
+    <textarea id="op-txt" required placeholder="Ej.: quiere hacerlo en febrero, quedamos el jueves a las 10 para verlo."></textarea>
+    <label for="op-est">Estado</label>
+    <select id="op-est">${Object.keys(EST_OP).map((e) => `<option value="${e}" ${e === sig ? 'selected' : ''}>${EST_OP[e]}</option>`).join('')}</select>
+    <div id="op-vis" ${sig === 'visita' ? '' : 'hidden'}><label for="op-visf">Día y hora de la visita</label><input type="datetime-local" id="op-visf"></div>
+    <div id="op-imp" ${sig === 'presupuesto' ? '' : 'hidden'}><label for="op-impn">Importe del presupuesto (sin IVA)</label><input type="number" id="op-impn" inputmode="decimal" min="0" step="10"></div>
+    <div id="op-per" hidden><label for="op-pert">¿Por qué se ha perdido?</label><input type="text" id="op-pert" placeholder="Precio, plazo, no contesta, lo hace otro…"></div>
+    <label for="op-paso">Próximo paso (opcional)</label>
+    <div class="dos"><input type="text" id="op-paso" placeholder="Llamar, enviar presupuesto…"><input type="date" id="op-fecha" aria-label="Fecha del próximo paso"></div>
+    <button class="btn terra full" type="submit">Guardar</button>
+  </form>
+  <h3>Historial</h3>
+  ${ev.length ? `<div class="card">${ev.map((e) => `<div class="aviso"><span class="dot clientes"></span><span><b>${esc({ llamada: 'Llamada', whatsapp: 'WhatsApp', visita: 'Visita', email: 'Email', nota: 'Nota' }[e.canal] || e.canal)}${e.estado ? ' · ' + esc(EST_OP[e.estado] || e.estado) : ''}</b>${esc(e.texto)}<br><small>${esc(e.autor || '')} · ${esc(fecha(e.created_at))}</small></span></div>`).join('')}</div>` : `<div class="vacio">${S.opev[id] ? 'Todavía no hay nada apuntado.' : 'Cargando…'}</div>`}
+  <details class="card" style="margin-top:16px"><summary><b>Editar datos</b></summary>${formOp(o)}</details>`;
+}
+
+function formOp(o = {}) {
+  const resp = S.miembros.map((m) => `<option ${o.responsable === m.nombre ? 'selected' : ''}>${esc(m.nombre)}</option>`).join('');
+  const cols = S.contactos.filter((c) => c.estado !== 'descartado').slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  return `<form id="f-op" class="form" data-id="${o.id || ''}">
+    <label for="op-nombre">Nombre</label><input type="text" id="op-nombre" required value="${esc(o.nombre || '')}">
+    <label for="op-tel">Teléfono</label><input type="text" id="op-tel" inputmode="tel" value="${esc(o.telefono || '')}">
+    <label for="op-mail">Email</label><input type="email" id="op-mail" value="${esc(o.email || '')}">
+    <label for="op-serv">Qué quiere hacer</label><input type="text" id="op-serv" placeholder="Pintar, baño, cocina…" value="${esc(o.servicio || '')}">
+    <label for="op-muni">Municipio</label><input type="text" id="op-muni" value="${esc(o.municipio || '')}">
+    <label for="op-dir">Dirección</label><input type="text" id="op-dir" value="${esc(o.direccion || '')}">
+    <label for="op-orig">Cómo nos ha conocido</label><select id="op-orig">${Object.keys(ORIGEN).map((k) => `<option value="${k}" ${(o.origen || 'whatsapp') === k ? 'selected' : ''}>${ORIGEN[k]}</option>`).join('')}</select>
+    <label for="op-col">Lo ha pasado (colaborador)</label><select id="op-col"><option value="">Nadie</option>${cols.map((c) => `<option value="${c.id}" ${o.contacto_id === c.id ? 'selected' : ''}>${esc(c.nombre)} · ${esc(c.municipio || '')}</option>`).join('')}</select>
+    <label for="op-resp">Lo lleva</label><select id="op-resp"><option value="">Nadie todavía</option>${resp}</select>
+    <label for="op-notas">Notas</label><textarea id="op-notas">${esc(o.notas || '')}</textarea>
+    <button class="btn terra full" type="submit">${o.id ? 'Guardar cambios' : 'Añadir cliente'}</button></form>`;
+}
+
+async function cargarOpEv(id) {
+  const { data, error } = await sb.from('oportunidad_eventos').select('*').eq('oportunidad_id', id).order('created_at', { ascending: false });
+  S.opev[id] = error ? [] : data;
+  if (ruta() === 'op/' + id && !editando()) pintar();
+}
+
+async function guardarOpEv(form) {
+  const id = Number(form.dataset.id), v = (k) => form.querySelector('#' + k).value.trim();
+  const est = v('op-est');
+  const b = form.querySelector('button[type=submit]'); b.disabled = true;
+  const { error } = await sb.rpc('registrar_oportunidad', {
+    p_id: id, p_canal: form.querySelector('input[name=canal]:checked').value, p_texto: v('op-txt'), p_estado: est,
+    p_proximo_paso: v('op-paso') || null, p_proximo_fecha: v('op-fecha') || null,
+    p_visita: est === 'visita' && v('op-visf') ? new Date(v('op-visf')).toISOString() : null,
+    p_importe: est === 'presupuesto' && v('op-impn') ? Number(v('op-impn')) : null,
+    p_motivo: est === 'perdido' ? v('op-pert') || null : null,
+  });
+  b.disabled = false;
+  if (error) return toast('Error: ' + error.message);
+  delete S.opev[id]; toast('Apuntado');
+  await cargar(); pintar(); scrollTo(0, 0);
+}
+
+async function guardarOp(form) {
+  const id = form.dataset.id ? Number(form.dataset.id) : null, v = (k) => form.querySelector('#' + k).value.trim();
+  const fila = { nombre: v('op-nombre'), telefono: v('op-tel') || null, email: v('op-mail') || null, servicio: v('op-serv') || null,
+    municipio: v('op-muni') || null, direccion: v('op-dir') || null, origen: v('op-orig'), contacto_id: v('op-col') ? Number(v('op-col')) : null,
+    responsable: v('op-resp') || null, notas: v('op-notas') || null };
+  if (!id && fila.telefono) {
+    const dup = S.ops.find((o) => digitos(o.telefono) && digitos(o.telefono) === digitos(fila.telefono) && !['terminado', 'perdido'].includes(o.estado));
+    if (dup) { toast('Ya existe: ' + dup.nombre); location.hash = 'op/' + dup.id; return; }
+  }
+  const b = form.querySelector('button[type=submit]'); b.disabled = true;
+  const r = id ? await sb.from('oportunidades').update(fila).eq('id', id).select().single() : await sb.from('oportunidades').insert(fila).select().single();
+  b.disabled = false;
+  if (r.error) return toast('Error: ' + r.error.message);
+  toast(id ? 'Guardado' : 'Cliente añadido');
+  await cargar(); location.hash = 'op/' + r.data.id; pintar();
+}
+
 function ruta() { return (location.hash || '#inicio').slice(1); }
 
 function pintar() {
   const r = ruta();
-  const area = r.startsWith('p/') ? null : r.startsWith('ct/') ? 'clientes' : r;
+  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : r;
   let cuerpo;
   if (r.startsWith('p/')) cuerpo = vistaPropuesta(r.slice(2));
   else if (r === 'ct/nuevo') cuerpo = vistaNuevoCt();
+  else if (r === 'op/nuevo') cuerpo = `<p><a href="#clientes">← Clientes</a></p><h2>Nuevo cliente</h2><p class="muted">Alguien que os ha llamado, escrito por WhatsApp o que os han recomendado.</p><div class="card">${formOp()}</div>`;
+  else if (r.startsWith('op/')) cuerpo = vistaOp(Number(r.slice(3)));
   else if (r.startsWith('ct/')) cuerpo = vistaContacto(Number(r.slice(3)));
   else if (r === 'clientes') cuerpo = vistaClientes();
   else if (r === 'marketing') cuerpo = vistaMarketing();
   else if (['operaciones', 'administracion'].includes(r)) cuerpo = vistaArea(r);
   else if (r === 'ajustes') cuerpo = vistaAjustes();
   else cuerpo = vistaInicio();
-  const n = (a) => { const k = pendientes(a).length; return k ? `<span class="n">${k}</span>` : ''; };
+  const n = (a) => { const k = pendientes(a).length + (a === 'clientes' ? S.ops.filter((o) => o.estado === 'nuevo').length : 0); return k ? `<span class="n">${k}</span>` : ''; };
   const tab = (id) => `<a href="#${id}" ${(area || 'inicio') === id ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#i-${id}"/></svg>${AREAS[id].nom}${id === 'inicio' ? '' : n(id)}</a>`;
   $root.innerHTML = `<header class="top"><svg aria-hidden="true"><use href="#logo"/></svg><h1>Mans a l'Obra</h1>
     <button id="b-aj" aria-label="Ajustes">Ajustes</button></header>
@@ -483,6 +624,8 @@ $root.addEventListener('click', (e) => {
   if (b.dataset.d) return decidir(b.dataset.id, b.dataset.d);
   if (b.dataset.f) { S.filtroMk = b.dataset.f; return pintar(); }
   if (b.dataset.est !== undefined) { S.cf.estado = b.dataset.est; return pintar(); }
+  if (b.dataset.of !== undefined) { S.of = b.dataset.of; return pintar(); }
+  if (b.dataset.cv) { S.cvista = b.dataset.cv; return pintar(); }
   if (b.id === 'b-push' || b.id === 'b-push2') return activarPush();
   if (b.id === 'b-prueba') return prueba();
   if (b.id === 'b-aj') { location.hash = 'ajustes'; return; }
@@ -492,6 +635,8 @@ $root.addEventListener('submit', (e) => {
   if (e.target.id === 'f-encargo') { e.preventDefault(); encargar(e.target); }
   if (e.target.id === 'f-ev') { e.preventDefault(); guardarEvento(e.target); }
   if (e.target.id === 'f-ct') { e.preventDefault(); guardarCt(e.target); }
+  if (e.target.id === 'f-opev') { e.preventDefault(); guardarOpEv(e.target); }
+  if (e.target.id === 'f-op') { e.preventDefault(); guardarOp(e.target); }
 });
 $root.addEventListener('input', (e) => {
   if (e.target.id === 'q') { S.cf.q = e.target.value; const l = document.getElementById('lista-ct'); if (l) l.innerHTML = listaCtHTML(); }
@@ -500,6 +645,7 @@ $root.addEventListener('change', (e) => {
   if (e.target.id === 'f-tipo') { S.cf.tipo = e.target.value; pintar(); }
   if (e.target.id === 'f-muni') { S.cf.muni = e.target.value; pintar(); }
   if (e.target.id === 'ev-est') document.getElementById('ev-cond').hidden = e.target.value !== 'colaboracion';
+  if (e.target.id === 'op-est') { const v = e.target.value; document.getElementById('op-vis').hidden = v !== 'visita'; document.getElementById('op-imp').hidden = v !== 'presupuesto'; document.getElementById('op-per').hidden = v !== 'perdido'; }
 });
 addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });
 navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', (e) => {

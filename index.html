@@ -140,6 +140,17 @@ nav a:hover{background:var(--arena)}
 .res ul{margin:14px 0;padding-left:18px;color:var(--suave);font-size:15px}
 .res .box{background:var(--crema);border-radius:12px;padding:14px 16px;font-size:15px;margin-bottom:16px}
 .res .btn{width:100%}
+.lead{margin-top:18px;display:grid;gap:10px}
+.lead .or{font-size:15px;color:var(--suave);text-align:center}
+.lead .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lead label{display:grid;gap:5px;font-weight:700;font-size:14px}
+.lead input[name=nombre],.lead input[name=telefono]{font:16px/1.4 'DM Sans',sans-serif;width:100%;min-height:48px;padding:12px 14px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+.lead input:focus{outline:none;border-color:var(--terra);box-shadow:0 0 0 3px rgba(180,70,42,.18)}
+.lead .ok{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:13px;color:var(--suave)}
+.lead .ok input{width:20px;height:20px;margin-top:1px;accent-color:var(--terra);flex:none}
+.lead .hp{position:absolute;left:-9999px}
+.lead .msg{margin:0;font-weight:700;font-size:15px}.lead .msg.err{color:var(--terra-o)}.lead .msg.bien{color:var(--wa)}
+@media(max-width:480px){.lead .two{grid-template-columns:1fr}}
 @media(max-width:480px){.svc,.chk{grid-template-columns:1fr}.calc .bd,.calc .hd{padding-inline:18px}}
 </style>
   <div class="calc" id="calcula" aria-live="polite">
@@ -478,12 +489,12 @@ dialog .x{position:sticky;top:0;float:right;margin:-8px -8px 0 0;width:44px;heig
 <dialog id="d-priv"><div class="in"><button class="x" type="button" aria-label="Tancar">×</button>
   <div class="l-ca"><h2>Privacitat</h2>
   <h3>Qui tracta les teves dades</h3><p><span class="blank">Nom del titular</span>, NIF <span class="blank">pendent</span>, reformesmansalobra@gmail.com.</p>
-  <h3>Quines dades i per a què</h3><p>La calculadora funciona dins del teu navegador i no envia cap dada a cap servidor. Només si decideixes enviar-nos el resultat per WhatsApp, o ens truques o escrius, rebem el teu nom, telèfon i el que ens expliquis, i ho fem servir únicament per respondre’t i preparar el pressupost. Si ens escrius des del formulari «Treballa amb nosaltres», guardem el que hi poses només per valorar la teva candidatura i contactar amb tu.</p>
+  <h3>Quines dades i per a què</h3><p>La calculadora funciona dins del teu navegador. Només si decideixes enviar-nos el resultat per WhatsApp, demanar que et truquem, o ens truques o escrius, rebem el teu nom, telèfon i el que ens expliquis, i ho fem servir únicament per respondre’t i preparar el pressupost. Si ens escrius des del formulari «Treballa amb nosaltres», guardem el que hi poses només per valorar la teva candidatura i contactar amb tu.</p>
   <h3>Quant de temps</h3><p>Mentre duri la relació i els terminis legals que corresponguin.</p>
   <h3>Els teus drets</h3><p>Pots demanar l’accés, la rectificació o la supressió de les teves dades escrivint a reformesmansalobra@gmail.com, i reclamar davant l’Autoritat Catalana de Protecció de Dades.</p></div>
   <div class="l-es"><h2>Privacidad</h2>
   <h3>Quién trata tus datos</h3><p><span class="blank">Nombre del titular</span>, NIF <span class="blank">pendiente</span>, reformesmansalobra@gmail.com.</p>
-  <h3>Qué datos y para qué</h3><p>La calculadora funciona dentro de tu navegador y no envía ningún dato a ningún servidor. Solo si decides enviarnos el resultado por WhatsApp, o nos llamas o escribes, recibimos tu nombre, teléfono y lo que nos cuentes, y lo usamos únicamente para responderte y preparar el presupuesto. Si nos escribes desde el formulario «Trabaja con nosotros», guardamos lo que pongas solo para valorar tu candidatura y contactar contigo.</p>
+  <h3>Qué datos y para qué</h3><p>La calculadora funciona dentro de tu navegador. Solo si decides enviarnos el resultado por WhatsApp, pedir que te llamemos, o nos llamas o escribes, recibimos tu nombre, teléfono y lo que nos cuentes, y lo usamos únicamente para responderte y preparar el presupuesto. Si nos escribes desde el formulario «Trabaja con nosotros», guardamos lo que pongas solo para valorar tu candidatura y contactar contigo.</p>
   <h3>Cuánto tiempo</h3><p>Mientras dure la relación y los plazos legales que correspondan.</p>
   <h3>Tus derechos</h3><p>Puedes pedir el acceso, la rectificación o la supresión de tus datos escribiendo a reformesmansalobra@gmail.com, y reclamar ante la Autoritat Catalana de Protecció de Dades.</p></div>
 </div></dialog>
@@ -631,6 +642,12 @@ function draw(){
     <ul>${sm.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     <div class="box">${tr('És una estimació amb els nostres preus habituals. A la visita, que és gratis, veiem l’estat real i et donem el pressupost detallat.','Es una estimación con nuestros precios habituales. En la visita, que es gratis, vemos el estado real y te damos el presupuesto detallado.')}</div>
     <a class="btn wa" href="${contactHref(msg)}"${TEL?' target="_blank" rel="noopener"':''}><svg aria-hidden="true"><use href="${TEL?'#i-wa':'#i-mail'}"/></svg>${tr('Envia’ns-ho i reserva la visita','Envíanoslo y reserva la visita')}</a>
+    <form class="lead" id="lead" novalidate><div class="or">${tr('o, si ho prefereixes, et truquem nosaltres','o, si lo prefieres, te llamamos nosotros')}</div>
+      <div class="two"><label>${tr('Nom','Nombre')}<input name="nombre" required maxlength="80" autocomplete="name" value="${esc(S.nom)}"></label>
+      <label>${tr('Telèfon','Teléfono')}<input name="telefono" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel"></label></div>
+      <input name="web" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="ok"><input type="checkbox" name="acepto" required><span>${tr('Accepto que Mans a l’Obra guardi aquestes dades per trucar-me sobre aquest pressupost.','Acepto que Mans a l’Obra guarde estos datos para llamarme sobre este presupuesto.')}</span></label>
+      <button class="btn line" type="submit">${tr('Vull que em truqueu','Quiero que me llaméis')}</button><p class="msg" role="status" aria-live="polite"></p></form>
     <div class="nav2"><button class="back" type="button" data-go="1">${tr('Canviar dades','Cambiar datos')}</button><button class="back" type="button" data-reset>${tr('Calcular una altra feina','Calcular otro trabajo')}</button></div></div>`;
   }
   b.innerHTML=`<div class="step">${h}</div>`;
@@ -652,7 +669,7 @@ cb.addEventListener('click',e=>{
 cb.addEventListener('input',e=>{
   const t=e.target;
   if(t.type==='range'){const f=C[S.svc].f.find(x=>x.id===t.dataset.f);S.v[f.id]=+t.value;document.getElementById('o-'+f.id).textContent=String(+t.value).replace('.',',')+' '+f.u}
-  if(t.type==='checkbox'){const a=S.v[t.dataset.k];if(t.checked){if(!a.includes(t.value))a.push(t.value)}else S.v[t.dataset.k]=a.filter(x=>x!==t.value)}
+  if(t.type==='checkbox'&&t.dataset.k){const a=S.v[t.dataset.k];if(t.checked){if(!a.includes(t.value))a.push(t.value)}else S.v[t.dataset.k]=a.filter(x=>x!==t.value)}
 });
 
 /* ---- Idioma ---- */
@@ -667,6 +684,22 @@ function setLang(l,save){
   renderSv();draw();setWa();
   if(save)try{localStorage.setItem('mao-lang',l)}catch(e){}
 }
+// Calculadora: «Vull que em truqueu» -> oportunitat a l'app de l'equip
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='lead')return;
+  e.preventDefault();const f=e.target,m=f.querySelector('.msg');m.className='msg';m.textContent='';
+  const d=Object.fromEntries(new FormData(f));
+  if(!d.nombre.trim()||d.telefono.replace(/\D/g,'').length<9){m.className='msg err';m.textContent=tr('Posa el teu nom i un telèfon vàlid.','Pon tu nombre y un teléfono válido.');return}
+  if(!f.acepto.checked){m.className='msg err';m.textContent=tr('Cal que acceptis que guardem les dades.','Tienes que aceptar que guardemos los datos.');return}
+  const [lo,hi]=calc(),sm=summary(),sv=SVC.find(s=>s[0]===S.svc),q=QUAN.find(x=>x[0]===S.quan);
+  const b=f.querySelector('button');b.disabled=true;
+  try{
+    const r=await fetch('https://oiarpwugrfaytlpmucvm.supabase.co/rest/v1/rpc/solicitud_presupuesto',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_rHZrf7lNnRAfuAawz5NWjg_dv3d8Mvv'},
+      body:JSON.stringify({p_nombre:d.nombre,p_telefono:d.telefono,p_municipio:S.lloc||null,p_servicio:sv[2],p_resumen:sm.join(' · '),p_detalle:{svc:S.svc,v:S.v,idioma:lang},p_precio_min:lo,p_precio_max:hi,p_cuando:q?q[2]:null,p_web:d.web||null})});
+    if(!r.ok)throw new Error(r.status);
+    f.innerHTML='<p class="msg bien">'+tr('Rebut! Et trucarem aviat per quedar per a la visita.','¡Recibido! Te llamaremos pronto para quedar para la visita.')+'</p>';
+  }catch(err){b.disabled=false;m.className='msg err';m.textContent=tr('No s’ha pogut enviar. Escriu-nos per WhatsApp o a reformesmansalobra@gmail.com.','No se ha podido enviar. Escríbenos por WhatsApp o a reformesmansalobra@gmail.com.')}
+});
 function contactHref(m){return TEL?'https://wa.me/'+TEL+'?text='+encodeURIComponent(m):'mailto:'+MAIL+'?subject='+encodeURIComponent(tr('Pressupost de reforma','Presupuesto de reforma'))+'&body='+encodeURIComponent(m)}
 function setWa(){
   document.querySelectorAll('a[href^="/blog/"]').forEach(x=>x.setAttribute('href',tr('/blog/ca/','/blog/')));
@@ -714,6 +747,7 @@ document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.x').addEventLi
     b.disabled=false;
   });
 })();
+
 </script>
 </body>
 </html>
