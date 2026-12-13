@@ -38,7 +38,7 @@ Tú preparas la publicación (imágenes + texto) en una rama `social/AAAA-MM-DD-
 }
 ```
 
-- `*palabra*` sale en color de acento (úsalo en 1–2 palabras del título). Cada diapositiva puede llevar su propio `"fondo"`.
+- `*palabra*` sale en color de acento (úsalo en 1–2 palabras del título) y `**palabra**` en negrita. Cada diapositiva puede llevar su propio `"fondo"`.
 - 1 a 5 diapositivas. La primera tiene que enganchar sola en la cuadrícula: pregunta concreta o cifra grande.
 - Títulos cortos (mejor menos de 40 caracteres). Si no cabe, el generador avisa.
 

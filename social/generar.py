@@ -15,8 +15,10 @@ COL = {'crema': ('#F6F1E9', '#1F2B33', '#B4462A', '#55626B', '#EADFCC'),
        'tinta': ('#1F2B33', '#FFFFFF', '#E0A93B', '#C9D1D6', '#2C3A44')}
 
 def t(s):
-    """Escapa i converteix *paraula* en èmfasi de color."""
-    return re.sub(r"\*(.+?)\*", r"<em>\1</em>", html.escape(s or "", quote=False))
+    """Escapa i converteix **paraula** en negreta i *paraula* en èmfasi de color."""
+    s = html.escape(s or "", quote=False)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+    return re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
 
 def logo(c, d):
     return f'<svg viewBox="0 0 64 64"><polyline points="13,49 13,25 22.5,15.5 32,25 41.5,15.5 51,25 51,49" fill="none" stroke="{c}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="27" y="35" width="10" height="14" rx="1.5" fill="{d}"/></svg>'
