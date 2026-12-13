@@ -10,16 +10,18 @@ Que alguien del Vallès que busca en Google «cuánto cuesta…», «reformar…
 
 ## Cada semana
 
-1. **¿Hay un artículo esperando?** Mira los pull requests abiertos del repo `mansalobra-obra/mansalobra-web` cuyo título empiece por «Blog:». Si hay alguno sin aprobar, **no escribas otro**: termina diciendo que hay uno pendiente de revisar y su enlace.
+1. **¿Hay un artículo esperando?** Mira las ramas `blog/*` del repo que aún no están fusionadas en `main` (`git ls-remote --heads origin 'blog/*'` y compara con `main`). Si hay alguna de hace menos de 14 días, **no escribas otro**: termina recordando que hay uno pendiente de revisar, con sus dos enlaces. Si tiene más de 14 días, escribe el nuevo igualmente.
 2. **Feedback**: lee `blog/FEEDBACK.md` y los comentarios de los pull requests del blog cerrados o fusionados de las últimas semanas. Lo que digan David o Llorenç **manda** sobre este documento (salvo las reglas de datos de abajo).
 3. **Tema**: coge el primer tema sin marcar de `blog/temas.md` (o una idea que hayan dejado en FEEDBACK). No repitas un tema ya publicado (mira `blog/posts/`).
 4. **Precios**: salen **siempre** de la calculadora de la web, el objeto `P` del bloque CONFIGURACIÓ de `src/src.html` (precios por m² de vivienda, sin IVA). Haz las cuentas con un script, no de cabeza. Si el tema necesita un precio que la calculadora no tiene, da un rango prudente y di que depende de la visita, o no lo des.
 5. **Datos de fuera** (normativa, licencias, ayudas, plazos del ayuntamiento): búscalos en la web, solo de fuentes oficiales (ayuntamiento, Generalitat, BOE) o muy fiables, y pon el enlace en el texto. Si no lo encuentras claro, no lo afirmes.
 6. **Escribe** el artículo en `blog/posts/AAAA-MM-DD-slug.md` (formato de abajo).
 7. **Genera** con `pip install --break-system-packages markdown` y `python3 blog/build.py`. Si da error, arréglalo.
-8. **Pull request**: rama `blog/<slug>`, commit «Blog: <título>», y abre un pull request a `main` con título «Blog: <título>». En la descripción: 3 líneas de qué cuenta, las cifras usadas y de dónde salen, y «Para publicarlo, aprueba y fusiona este PR. Para cambiar algo, déjalo en un comentario». **Nunca fusiones tú**: solo se publica lo que David o Llorenç fusionan.
+8. **Para revisión**: crea la rama `blog/<slug>`, haz commit «Blog: <título>» y súbela. Si tienes una herramienta para abrir pull requests, abre uno a `main` con título «Blog: <título>» y en la descripción 3 líneas de qué cuenta y de dónde salen las cifras. Si no, no pasa nada: Vercel genera solo una vista previa de la rama. **Nunca subas a `main` ni fusiones tú**: solo se publica lo que David o Llorenç fusionan. Los enlaces que tienes que dar son:
+   - Vista previa: `https://mansalobra-web-git-blog-<slug>-mans-a-l-obra.vercel.app/blog/<slug>/`
+   - Publicar: `https://github.com/mansalobra-obra/mansalobra-web/compare/main...blog/<slug>?expand=1` (ahí se pulsa «Create pull request» y después «Merge»).
 9. Marca el tema como usado en `blog/temas.md` (en la misma rama).
-10. Termina con un resumen de 3 líneas y el enlace del pull request.
+10. Termina con un resumen de 3 líneas y los dos enlaces (vista previa y publicar).
 
 ## Formato del artículo
 
