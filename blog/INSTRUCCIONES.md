@@ -10,7 +10,7 @@ Que alguien del Vallès que busca en Google «cuánto cuesta…», «reformar…
 
 ## Cada semana
 
-1. **¿Hay cambios pedidos?** Lee `blog/FEEDBACK.md`. Si hay una línea de CAMBIOS sobre una rama `blog/*` que todavía existe (`git ls-remote --heads origin 'blog/*'`) y aún no está atendida, **eso va primero**: cambia a esa rama, aplica lo que piden en las dos versiones (castellano y catalán), vuelve a generar y sube a la **misma rama**. La propuesta se actualiza sola en la app. Después añade en FEEDBACK, en main, una línea «AAAA-MM-DD · atendido: …» y termina.
+1. **¿Hay cambios pedidos?** Lee `blog/FEEDBACK.md`. Si hay una línea de CAMBIOS sobre una rama `blog/*` que todavía existe (`git ls-remote --heads origin 'blog/*'`) y aún no está atendida, **eso va primero**: cambia a esa rama, aplica lo que piden en las dos versiones (castellano y catalán), vuelve a generar y sube a la **misma rama**. La propuesta se actualiza sola en la app. Una línea de CAMBIOS ya está atendida si la rama tiene un commit posterior a su fecha. No toques `main`.
    **¿Hay un artículo esperando?** Si hay alguna rama `blog/*` que no está fusionada en `main` y no tiene cambios pedidos, **no escribas otro**: termina diciendo que hay uno esperando aprobación en la app. Si tiene más de 14 días, escribe el nuevo igualmente.
 2. **Feedback**: lee `blog/FEEDBACK.md` y los comentarios de los pull requests del blog cerrados o fusionados de las últimas semanas. Lo que digan David o Llorenç **manda** sobre este documento (salvo las reglas de datos de abajo).
 3. **Tema**: coge el primer tema sin marcar de `blog/temas.md` (o una idea que hayan dejado en FEEDBACK). No repitas un tema ya publicado (mira `blog/posts/`).
