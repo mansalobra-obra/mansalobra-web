@@ -16,3 +16,6 @@ verify_jwt = false
 
 [functions.social]
 verify_jwt = false
+
+[functions.despertar]
+verify_jwt = false

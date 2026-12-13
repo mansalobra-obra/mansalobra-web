@@ -8,6 +8,13 @@ Este proyecto **no tiene nada que ver con CreandoUnSueldo**: no leas, no toques 
 
 Tú preparas la publicación (imágenes + texto) en una rama `social/AAAA-MM-DD-slug`. Al subirla aparece sola en la app del equipo (www.mansalobra.com/app → Marketing) y David y Llorenç reciben un aviso. Si pulsan **Publicar**, se publica en Instagram y Facebook en ese momento. **Tú nunca publicas ni tocas `main`.**
 
+## Encargos a demanda (van primero)
+
+Si la sesión empieza con un mensaje **«ENCARGO…»** desde la app, haz **solo eso y ya**, sin esperar al refresco del paso 1:
+- **CAMBIOS en una publicación**: `git fetch origin && git checkout -B <rama> origin/<rama>`, aplica exactamente el comentario en `post.json` (imágenes y texto si toca), regenera con `social/generar.py`, mira las imágenes y sube a la **misma rama**. La propuesta se actualiza sola en la app.
+- **Publicación nueva pedida por el equipo**: prepárala como cualquier otra (nueva rama `social/AAAA-MM-DD-slug`), aunque ya haya pendientes. Si pide una noticia, investígala primero.
+Si el encargo choca con las reglas de abajo (inventar datos, «presupuesto cerrado», etc.), hazlo lo más parecido posible sin romperlas y explícalo en una línea del `resumen` de `post.json`.
+
 ## Cada día
 
 1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 120 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md`.

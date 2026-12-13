@@ -199,6 +199,10 @@ function vistaMarketing() {
   const lista = S.filtroMk === 'pendientes' ? todas.filter((p) => ['pendiente', 'cambios', 'aprobada', 'ejecutando'].includes(p.estado)) : todas;
   return `<h2>Marketing</h2>
     <p class="muted">Blog y redes. Los agentes dejan aquí sus propuestas; solo se publica lo que apruebas.</p>
+    <form id="f-encargo" class="card form"><label for="enc" style="margin-top:0">Pídele algo al agente de redes</label>
+      <textarea id="enc" required placeholder="Ej.: haz un post sobre la ayuda para cambiar ventanas en Sant Cugat · cambia el texto de la tarima: en la visita te enseñamos calidades"></textarea>
+      <button class="btn terra full" type="submit">Enviar al agente</button>
+      <p class="muted" style="margin:8px 0 0;font-size:14px">Se pone con ello al momento y en unos minutos te llega la propuesta para aprobar.</p></form>
     <div class="seg" role="group" aria-label="Filtro">
       <button data-f="pendientes" aria-pressed="${S.filtroMk === 'pendientes'}">En curso</button>
       <button data-f="todo" aria-pressed="${S.filtroMk === 'todo'}">Todo</button></div>
@@ -343,6 +347,15 @@ async function cargarEventos(id) {
   if (ruta() === 'ct/' + id && !editando()) pintar();
 }
 
+async function encargar(form) {
+  const t = form.querySelector('#enc').value.trim(); if (!t) return;
+  const b = form.querySelector('button'); b.disabled = true;
+  const { data, error } = await sb.functions.invoke('despertar', { body: { encargo: t } });
+  b.disabled = false;
+  if (error || (data && data.error)) return toast('No se ha podido enviar: ' + ((data && data.error) || error.message));
+  form.reset(); toast('Enviado: el agente se pone ahora con ello');
+}
+
 async function guardarEvento(form) {
   const id = Number(form.dataset.id);
   const est = form.querySelector('#ev-est').value;
@@ -413,7 +426,7 @@ async function decidir(id, d) {
   }
   const { error } = await sb.rpc('decidir_propuesta', { p_id: id, p_decision: d, p_comentario: comentario || null });
   if (error) { toast(error.message.includes('YA_DECIDIDA') ? 'Ya estaba decidida' : 'Error: ' + error.message); }
-  else toast(d === 'aprobada' ? 'Aprobada: se publica en unos minutos' : d === 'cambios' ? 'Pedido al agente: lo rehará mañana' : 'Descartada');
+  else toast(d === 'aprobada' ? 'Aprobada: se publica en unos minutos' : d === 'cambios' ? 'Pedido al agente: se pone ahora con ello' : 'Descartada');
   await cargar(); pintar();
 }
 
@@ -476,6 +489,7 @@ $root.addEventListener('click', (e) => {
   if (b.id === 'b-salir') return sb.auth.signOut().then(() => { localStorage.removeItem('mao-push'); pintarLogin(); });
 });
 $root.addEventListener('submit', (e) => {
+  if (e.target.id === 'f-encargo') { e.preventDefault(); encargar(e.target); }
   if (e.target.id === 'f-ev') { e.preventDefault(); guardarEvento(e.target); }
   if (e.target.id === 'f-ct') { e.preventDefault(); guardarCt(e.target); }
 });
