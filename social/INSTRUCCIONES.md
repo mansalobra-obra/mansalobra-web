@@ -48,13 +48,24 @@ Tú preparas la publicación (imágenes + texto) en una rama `social/AAAA-MM-DD-
 - Cierra con una llamada: `👉 Calcula el teu pressupost en 5 minuts: mansalobra.com` (o en castellano).
 - 15–20 hashtags al final: siempre `#reformes #reformas #sabadell #santcugat #santcugatdelvalles #lagarriga #valles #vallesoccidental #vallesoriental #terrassa #rubi #mansalobra` y 3–6 del tema.
 
-## Ideas que funcionan
+## Qué publicar (mezcla de la semana)
 
-Precios reales de un trabajo concreto; «qué encarece…»; errores típicos; antes de empezar una obra; trabajos pequeños (desde 60 €); cómo trabajamos («cap extra sense el teu sí»); calculadora; zona; preguntas frecuentes de la web. Cuando el equipo suba fotos reales de obras, tendrán prioridad (vendrán indicadas en `social/fotos/`).
+Alterna estos tipos y no repitas el mismo dos días seguidos:
+
+1. **Precios y consejos** (2–3 por semana): precios reales de un trabajo concreto, qué encarece una obra, errores típicos, qué decidir antes de empezar, trabajos pequeños (desde 60 €). Temas en `social/temas.md`.
+2. **Noticias del sector y de la zona** (1–2 por semana): investiga en la web noticias recientes (últimas 2–3 semanas) que interesen a alguien del Vallès que piensa reformar: ayudas y subvenciones para rehabilitar o mejorar la eficiencia energética (Generalitat, Agència de l'Habitatge, ayuntamientos de Sant Cugat, Sabadell, Terrassa, La Garriga…), cambios de normativa o licencias de obra, precios de materiales, tendencias de reformas, la ITE/IEE de los edificios, etc.
+   - Solo fuentes oficiales o medios fiables; **comprueba la fecha** y que siga vigente. Explica la noticia con tus palabras (no copies frases del artículo) y añade al final del texto `Font / Fuente: <medio o web oficial>`.
+   - Di qué significa para quien quiere reformar, sin prometer que alguien vaya a conseguir una ayuda. Nada de política ni opiniones sobre partidos o administraciones.
+   - Imágenes con el generador (sin fotos de la noticia ni logos de otros). Kicker tipo «Notícia» / «Noticia».
+3. **Cómo trabajamos** (1 por semana): visita gratis, pressupost detallat per escrit, «cap extra sense el teu sí», l'obra neta cada dia, un sol contacte, dates per escrit… Siempre lo que dice la web, sin inventar nada nuevo.
+4. **Antes y después** (cuando haya fotos reales): si hay fotos en `social/fotos/<obra>/` (con `antes-*.jpg`, `despues-*.jpg` y un `info.md` con qué se hizo y dónde), **tienen prioridad sobre todo lo demás**. Usa las fotos tal cual (puedes recortarlas a 4:5 y añadir una diapositiva final de marca con el generador), cuenta qué se hizo con los datos de `info.md` y no añadas nada que no esté ahí. Sin caras ni datos de clientes. Marca la obra como usada en su `info.md`.
+
+Mira `social/ESTADO.md` para saber qué tipo salió los últimos días y qué gustó o se descartó.
 
 ## Reglas que nunca cambian
 
-- **No inventes**: ni obras hechas, ni clientes, ni opiniones, ni cifras, ni plazos que no salgan de la calculadora o la web. Nada de «antes y después» sin fotos reales.
+- **No inventes**: ni obras hechas, ni clientes, ni opiniones, ni cifras, ni plazos que no salgan de la calculadora, la web o una fuente enlazada. Nada de «antes y después» sin fotos reales del equipo.
 - **Nunca «presupuesto cerrado» ni «sin sorpresas»**. Siempre «sin IVA» y «orientativo» con los precios.
 - Sin teléfono (aún no hay). Sin datos personales de nadie. Sin fotos de personas.
 - No toques nada fuera de `social/`.
+- Las noticias, siempre con la fuente y comprobadas; si dudas de que sea cierta o vigente, no la publiques.
