@@ -205,6 +205,10 @@ def sitemap(posts):
     last = posts[0]["data"] if posts else dt.date.today().isoformat()
     urls = [(f"{SITE}/", dt.date.today().isoformat()), (f"{SITE}/blog/", last), (f"{SITE}/blog/ca/", last)]
     urls += [(f"{SITE}/blog/{p['slug']}/", p["data"]) for p in posts]
+    zonas = ROOT / "zonas" / "urls.txt"  # pàgines locals (zonas/build.py)
+    if zonas.exists():
+        d = dt.date.fromtimestamp(zonas.stat().st_mtime).isoformat()
+        urls += [(u, d) for u in zonas.read_text(encoding="utf-8").split() if u]
     rows = "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n'
 

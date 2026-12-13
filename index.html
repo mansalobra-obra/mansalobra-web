@@ -297,6 +297,7 @@ nav a:hover{background:var(--arena)}
 .towns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:32px 0 24px}
 .towns>div{background:var(--crema);border-radius:16px;padding:22px}
 .towns>div:first-child{background:var(--tinta);color:var(--crema)}
+.zone a.zl{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}.zone a.zl:hover{color:var(--terra)}
 .towns>div:first-child p{color:#cfd5d9}
 .towns h3{font-size:24px;margin-bottom:8px}
 .towns p{margin:0;color:var(--suave);font-size:16px}
@@ -308,11 +309,11 @@ nav a:hover{background:var(--arena)}
   <div class="wrap">
     <div class="zt"><h2 id="z0" data-t="z0">Reformes a Sant Cugat, Sabadell i La Garriga</h2><p data-t="z0d">Aquí és on treballem sobretot, i també als pobles del voltant. Si ets una mica més lluny, pregunta’ns igualment.</p></div>
     <div class="towns">
-      <div><h3>Sant Cugat del Vallès</h3><p data-t="zc">Pisos i cases a tot Sant Cugat, també a Valldoreix, Mira-sol i la Floresta: des de pintar fins a reformes integrals.</p></div>
-      <div><h3>Sabadell</h3><p data-t="zs">Som d’aquí. Reformes, banys, cuines i feines petites a tots els barris de la ciutat.</p></div>
-      <div><h3>La Garriga</h3><p data-t="zg">Cases i pisos a la Garriga i al Vallès Oriental, amb el mateix pressupost detallat i la data per escrit.</p></div>
+      <div><h3><a class="zl" data-hca="/reformes/sant-cugat-del-valles/" data-hes="/reformas/sant-cugat-del-valles/" href="/reformes/sant-cugat-del-valles/">Sant Cugat del Vallès</a></h3><p data-t="zc">Pisos i cases a tot Sant Cugat, també a Valldoreix, Mira-sol i la Floresta: des de pintar fins a reformes integrals.</p></div>
+      <div><h3><a class="zl" data-hca="/reformes/sabadell/" data-hes="/reformas/sabadell/" href="/reformes/sabadell/">Sabadell</a></h3><p data-t="zs">Som d’aquí. Reformes, banys, cuines i feines petites a tots els barris de la ciutat.</p></div>
+      <div><h3><a class="zl" data-hca="/reformes/la-garriga/" data-hes="/reformas/la-garriga/" href="/reformes/la-garriga/">La Garriga</a></h3><p data-t="zg">Cases i pisos a la Garriga i al Vallès Oriental, amb el mateix pressupost detallat i la data per escrit.</p></div>
     </div>
-    <ul class="more"><li>Terrassa</li><li>Sant Quirze del Vallès</li><li>Rubí</li><li>Barberà del Vallès</li><li>Castellar del Vallès</li><li>Badia del Vallès</li><li>Polinyà</li><li>Santa Perpètua de Mogoda</li></ul>
+    <ul class="more"><li><a class="zl" data-hca="/reformes/terrassa/" data-hes="/reformas/terrassa/" href="/reformes/terrassa/">Terrassa</a></li><li><a class="zl" data-hca="/reformes/sant-quirze-del-valles/" data-hes="/reformas/sant-quirze-del-valles/" href="/reformes/sant-quirze-del-valles/">Sant Quirze del Vallès</a></li><li><a class="zl" data-hca="/reformes/rubi/" data-hes="/reformas/rubi/" href="/reformes/rubi/">Rubí</a></li><li><a class="zl" data-hca="/reformes/barbera-del-valles/" data-hes="/reformas/barbera-del-valles/" href="/reformes/barbera-del-valles/">Barberà del Vallès</a></li><li><a class="zl" data-hca="/reformes/castellar-del-valles/" data-hes="/reformas/castellar-del-valles/" href="/reformes/castellar-del-valles/">Castellar del Vallès</a></li><li><a class="zl" data-hca="/reformes/badia-del-valles/" data-hes="/reformas/badia-del-valles/" href="/reformes/badia-del-valles/">Badia del Vallès</a></li><li><a class="zl" data-hca="/reformes/polinya/" data-hes="/reformas/polinya/" href="/reformes/polinya/">Polinyà</a></li><li><a class="zl" data-hca="/reformes/santa-perpetua-de-mogoda/" data-hes="/reformas/santa-perpetua-de-mogoda/" href="/reformes/santa-perpetua-de-mogoda/">Santa Perpètua de Mogoda</a></li></ul>
   </div>
 </section>
 
@@ -468,6 +469,7 @@ dialog .x{position:sticky;top:0;float:right;margin:-8px -8px 0 0;width:44px;heig
       <button type="button" data-dlg="d-priv" data-t="L2">Privacitat</button>
       <button type="button" data-dlg="d-cook" data-t="L3">Galetes</button>
       <a href="/blog/">Blog</a>
+      <a class="zl" data-hca="/reformes/" data-hes="/reformas/" href="/reformes/" data-t="L5">Reformes per poblacions</a>
       <a href="#treballa" data-t="L4">Treballa amb nosaltres</a>
     </div>
     <span>© 2026 Mans a l’Obra · Sabadell</span>
@@ -523,7 +525,7 @@ const P = {
 
 const T = {
  ca:{},
- es:{j0:'¿Quieres formar parte del equipo?',j0d:'Buscamos gente de oficio para trabajar con nosotros, con contrato o como autónomo: albañiles, pintores, fontaneros, electricistas, parquetistas, carpinteros y montadores de cocinas.',j1:'Equipo pequeño y trato directo con Llorenç y David.',j2:'Con contrato o como autónomo, con las condiciones claras y por escrito.',j3:'Obras cerca de casa: Sant Cugat, Sabadell, La Garriga y alrededores.',j4:'Nombre y apellidos',j5:'Oficio',j5o:'Elige uno',j8:'Población',j6:'Teléfono',j7:'Email (opcional)',j9:'¿Cómo te gustaría trabajar?',j9a:'Con contrato',j9b:'Autónomo',j11:'Cuéntanos un poco (opcional)',j12:'Acepto que Mans a l’Obra guarde estos datos para contactar conmigo por un posible trabajo.',j13:'Enviar',L4:'Trabaja con nosotros',jo_paleta:'Albañil',jo_pintor:'Pintor',jo_lampista:'Fontanero',jo_electricista:'Electricista',jo_parquet:'Parquet y suelos',jo_fuster:'Carpintero',jo_cuines:'Montaje de cocinas',jo_pladur:'Pladur',jo_clima:'Climatización',jo_altres:'Otros',
+ es:{j0:'¿Quieres formar parte del equipo?',j0d:'Buscamos gente de oficio para trabajar con nosotros, con contrato o como autónomo: albañiles, pintores, fontaneros, electricistas, parquetistas, carpinteros y montadores de cocinas.',j1:'Equipo pequeño y trato directo con Llorenç y David.',j2:'Con contrato o como autónomo, con las condiciones claras y por escrito.',j3:'Obras cerca de casa: Sant Cugat, Sabadell, La Garriga y alrededores.',j4:'Nombre y apellidos',j5:'Oficio',j5o:'Elige uno',j8:'Población',j6:'Teléfono',j7:'Email (opcional)',j9:'¿Cómo te gustaría trabajar?',j9a:'Con contrato',j9b:'Autónomo',j11:'Cuéntanos un poco (opcional)',j12:'Acepto que Mans a l’Obra guarde estos datos para contactar conmigo por un posible trabajo.',j13:'Enviar',L4:'Trabaja con nosotros',L5:'Reformas por poblaciones',jo_paleta:'Albañil',jo_pintor:'Pintor',jo_lampista:'Fontanero',jo_electricista:'Electricista',jo_parquet:'Parquet y suelos',jo_fuster:'Carpintero',jo_cuines:'Montaje de cocinas',jo_pladur:'Pladur',jo_clima:'Climatización',jo_altres:'Otros',
  nav0:'Calcula el precio',nav1:'Servicios y precios',nav5:'Quiénes somos',nav4:'Preguntas',
   h1:'Reformas en el Vallès',sl:'Tu reforma, en buenas manos.',
   lead:'Desde una reforma integral hasta cambiar un plato de ducha, pintar o poner parquet. Y si solo es una bombilla, también vamos.',
@@ -681,6 +683,7 @@ function setLang(l,save){
   document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
   document.getElementById('bar').setAttribute('aria-label',tr('Comparar abans i després','Comparar antes y después'));
   document.title=tr('Reformes al Vallès | Mans a l\'Obra','Reformas en el Vallès | Mans a l\'Obra');
+  document.querySelectorAll('[data-hca]').forEach(x=>x.href=l==='es'?x.dataset.hes:x.dataset.hca);
   renderSv();draw();setWa();
   if(save)try{localStorage.setItem('mao-lang',l)}catch(e){}
 }
