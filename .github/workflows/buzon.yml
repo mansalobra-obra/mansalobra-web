@@ -1,0 +1,36 @@
+# L'agent del correu puja una branca buzon/* amb un fitxer xifrat (.enc).
+# Aquí s'envia a la funció «buzon» (l'única que el pot desxifrar) i després s'esborra la branca.
+name: Correu · bústia a l'app
+
+on:
+  push:
+    branches: ['buzon/**']
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Enviar a l'app
+        run: |
+          set -euo pipefail
+          FITXERS=$(git diff --name-only origin/main...HEAD -- 'buzon/*.enc')
+          if [ -z "$FITXERS" ]; then echo "No hi ha cap .enc nou"; exit 1; fi
+          if git diff --name-only origin/main...HEAD | grep -E '\.json$' ; then echo "ATENCIÓ: hi ha JSON sense xifrar a la branca"; fi
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          for F in $FITXERS; do
+            echo "== $F"
+            curl -sS --fail-with-body -X POST "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/buzon" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @"$F"
+            echo
+          done
+      - name: Esborrar la branca
+        if: success()
+        run: git push origin --delete "${{ github.ref_name }}"

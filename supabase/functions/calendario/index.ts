@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     }
     const t = u.searchParams.get("t") ?? "";
     const real = await configGet("calendario_token");
-    if (!t || !real || t !== real) return new Response("No autorizado", { status: 401 });
+    if (!t || !real || t !== real) return new Response("No autorizado", { status: 401, headers: cors });
     return new Response(ics(await eventos()), {
       headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache", "Content-Disposition": 'inline; filename="mansalobra.ics"' },
     });
