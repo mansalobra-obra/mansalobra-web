@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://www.mansalobra.com/icon.png">
 <meta property="og:url" content="https://www.mansalobra.com/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reformes al Vallès: Sant Cugat, Sabadell i La Garriga | Mans a l'Obra</title>
+<title>Reformes al Vallès | Mans a l'Obra</title>
 <meta name="description" content="Reformes al Vallès: reformes integrals i feines petites a Sant Cugat, Sabadell i La Garriga: pintura, banys, cuines, parquet i reparacions. Calcula un pressupost orientatiu en 5 minuts i demana la visita gratis.">
 <meta property="og:title" content="Mans a l'Obra · Reformes al Vallès">
 <meta property="og:description" content="Des d'una reforma integral fins a canviar una bombeta. Calcula el teu pressupost orientatiu en 5 minuts.">
@@ -602,7 +602,7 @@ function setLang(l,save){
   document.getElementById('lang').classList.toggle('es',l==='es');
   document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
   document.getElementById('bar').setAttribute('aria-label',tr('Comparar abans i després','Comparar antes y después'));
-  document.title=tr('Reformes al Vallès: Sant Cugat, Sabadell i La Garriga | Mans a l\'Obra','Reformas en el Vallès: Sant Cugat, Sabadell y La Garriga | Mans a l\'Obra');
+  document.title=tr('Reformes al Vallès | Mans a l\'Obra','Reformas en el Vallès | Mans a l\'Obra');
   renderSv();draw();setWa();
   if(save)try{localStorage.setItem('mao-lang',l)}catch(e){}
 }
