@@ -12,7 +12,7 @@ const AREAS = {
   administracion: { nom: 'Admin' },
 };
 const NOM_AREA = { marketing: 'Marketing', clientes: 'Clientes', operaciones: 'Obras', administracion: 'Administración', general: 'General' };
-const NOM_TIPO = { blog: 'Artículo del blog', post: 'Post', reel: 'Vídeo', carrusel: 'Carrusel', historia: 'Historia' };
+const NOM_TIPO = { blog: 'Artículo del blog', post: 'Instagram y Facebook', reel: 'Vídeo', carrusel: 'Carrusel (Instagram y Facebook)', historia: 'Historia' };
 const NOM_ESTADO = { pendiente: 'Pendiente', cambios: 'Cambios pedidos', aprobada: 'Aprobada', ejecutando: 'Publicando…', publicada: 'Publicada', rechazada: 'Descartada', error: 'Error' };
 const PROXIMAMENTE = {
   clientes: ['Los presupuestos que pide la gente en la calculadora de la web, con su estado.', 'Recordatorios para no dejar a nadie sin respuesta.'],
@@ -148,7 +148,11 @@ function tarjeta(p, { completa = false } = {}) {
   const decidible = p.estado === 'pendiente';
   const coment = p.comentario ? `<div class="comentario"><b>${esc(p.decidido_por || '')}:</b> ${esc(p.comentario)}</div>` : '';
   const res = p.resultado && ['publicada', 'error'].includes(p.estado) ? `<div class="comentario">${esc(p.resultado)}</div>` : '';
-  const extra = completa && p.contenido && p.contenido.texto ? `<div class="comentario" style="white-space:pre-wrap">${esc(p.contenido.texto)}</div>` : '';
+  const imgs = (p.contenido && p.contenido.imagenes) || [];
+  const galeria = imgs.length ? `<div class="galeria">${imgs.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Imagen ${i + 1} de ${imgs.length}" loading="lazy"></a>`).join('')}</div>` : '';
+  const texto = p.contenido && p.contenido.texto ? (completa || imgs.length
+    ? `<details class="comentario" ${completa ? 'open' : ''}><summary><b>Texto de la publicación</b></summary><div style="white-space:pre-wrap;margin-top:6px">${esc(p.contenido.texto)}</div></details>` : '') : '';
+  const extra = galeria + texto;
   return `<article class="card" id="c-${p.id}">
     <div class="meta"><span class="tag ${esc(p.estado)}">${esc(NOM_ESTADO[p.estado] || p.estado)}</span>
       <span>${esc(NOM_TIPO[p.tipo] || p.tipo)}</span><span>· ${esc(fecha(p.created_at))}</span></div>
@@ -198,7 +202,7 @@ function vistaMarketing() {
     <div class="seg" role="group" aria-label="Filtro">
       <button data-f="pendientes" aria-pressed="${S.filtroMk === 'pendientes'}">En curso</button>
       <button data-f="todo" aria-pressed="${S.filtroMk === 'todo'}">Todo</button></div>
-    ${lista.length ? lista.map((p) => tarjeta(p)).join('') : '<div class="vacio">No hay propuestas en curso. El agente del blog escribe los martes.</div>'}
+    ${lista.length ? lista.map((p) => tarjeta(p)).join('') : '<div class="vacio">No hay propuestas en curso. Los agentes del blog y de redes proponen algo cada día.</div>'}
     <h3>Avisos de marketing</h3>${listaAvisos(S.avisos.filter((a) => a.area === 'marketing').slice(0, 10))}`;
 }
 
@@ -409,7 +413,7 @@ async function decidir(id, d) {
   }
   const { error } = await sb.rpc('decidir_propuesta', { p_id: id, p_decision: d, p_comentario: comentario || null });
   if (error) { toast(error.message.includes('YA_DECIDIDA') ? 'Ya estaba decidida' : 'Error: ' + error.message); }
-  else toast(d === 'aprobada' ? 'Aprobada: se publica en unos minutos' : d === 'cambios' ? 'Pedido al agente' : 'Descartada');
+  else toast(d === 'aprobada' ? 'Aprobada: se publica en unos minutos' : d === 'cambios' ? 'Pedido al agente: lo rehará mañana' : 'Descartada');
   await cargar(); pintar();
 }
 

@@ -99,6 +99,10 @@ select,input[type=search],input[type=date]{width:100%;border:1.5px solid var(--l
 .dos{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
 details summary{cursor:pointer;padding:2px 0}
 details[open] summary{margin-bottom:6px}
+.galeria{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 4px;padding:0 16px;scroll-snap-type:x mandatory}
+.galeria a{flex:none;scroll-snap-align:start}
+.galeria img{display:block;height:220px;width:auto;aspect-ratio:4/5;object-fit:cover;border-radius:10px;border:1px solid var(--linea);background:var(--arena)}
+details.comentario summary{cursor:pointer}
 </style>
 </head>
 <body>
