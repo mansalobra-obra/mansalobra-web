@@ -72,6 +72,6 @@ Mira `social/ESTADO.md` para saber qué tipo salió los últimos días y qué gu
 
 - **No inventes**: ni obras hechas, ni clientes, ni opiniones, ni cifras, ni plazos que no salgan de la calculadora, la web o una fuente enlazada. Nada de «antes y después» sin fotos reales del equipo.
 - **Nunca «presupuesto cerrado» ni «sin sorpresas»**. Siempre «sin IVA» y «orientativo» con los precios.
-- Sin teléfono (aún no hay). Sin datos personales de nadie. Sin fotos de personas.
+- Contacto: WhatsApp y teléfono **747 015 239** (puedes ponerlo en el texto: «Escríbenos por WhatsApp al 747 015 239»), la calculadora y reformesmansalobra@gmail.com. Sin datos personales de nadie. Sin fotos de personas.
 - No toques nada fuera de `social/`.
 - Las noticias, siempre con la fuente y comprobadas; si dudas de que sea cierta o vigente, no la publiques.

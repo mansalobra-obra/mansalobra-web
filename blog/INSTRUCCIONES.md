@@ -48,6 +48,6 @@ Primer párrafo: la respuesta directa con la cifra (se muestra como entradilla).
 - **No inventes**: ni obras hechas, ni clientes, ni opiniones, ni cifras, ni plazos que no salgan de la calculadora o de una fuente enlazada.
 - **Nunca «presupuesto cerrado» ni «sin sorpresas»**: si aparecen sorpresas en la obra el precio puede subir, y siempre se avisa antes («cap extra sense el teu sí»).
 - No prometas licencias, seguros, garantías ni subvenciones que no estén confirmados.
-- Sin teléfono (aún no hay): el contacto es la calculadora y reformesmansalobra@gmail.com.
+- Contacto: WhatsApp y teléfono 747 015 239, la calculadora y reformesmansalobra@gmail.com.
 - No toques nada fuera de `blog/` y `sitemap.xml` (lo genera el script).
 - Sin datos personales de nadie.

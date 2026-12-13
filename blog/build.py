@@ -46,6 +46,7 @@ T = {
            "months": ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"]},
 }
 MAIL = "reformesmansalobra@gmail.com"
+WA = "34747015239"
 
 LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#B4462A"/>'
         '<polyline points="13,49 13,25 22.5,15.5 32,25 41.5,15.5 51,25 51,49" fill="none" stroke="#fff" stroke-width="6" '
@@ -184,7 +185,7 @@ def page(p, tr=None):
             f'<h1>{html.escape(p["titol"])}</h1>{body_html}'
             f'<p class="autor">{LOGO}<span>Llorenç i David · Mans a l’Obra · <a href="{t["idx"]}">{t["back"]}</a></span></p></article>'
             f'<section class="cta"><h2>{t["cta_t"]}</h2><p>{t["cta_p"]}</p><div class="row">'
-            f'<a class="btn" href="/#calcula">{t["cta_b"]}</a><a class="btn line" href="{mail}">{t["mail"]}</a></div></section></main>' + foot())
+            f'<a class="btn" href="/#calcula">{t["cta_b"]}</a><a class="btn line" href="https://wa.me/{WA}" target="_blank" rel="noopener">WhatsApp 747 015 239</a><a class="btn line" href="{mail}">{t["mail"]}</a></div></section></main>' + foot())
 
 
 def index(posts, lang):
