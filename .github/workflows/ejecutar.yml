@@ -137,10 +137,10 @@ jobs:
               if p.get("comentario"): L.append(f"  - Comentario de {p.get('decidido_por') or 'el equipo'}: {p['comentario']}")
               if p["estado"] == "error" and p.get("resultado"): L.append(f"  - Error: {p['resultado']}")
           d = json.load(open("xarxes.json"))
-          nuevos = {e["id"] for e in d.get("encargos_nuevos", [])}
-          L += ["", "## Encargos del equipo desde la app", ""]
+          NE = {"nuevo": "en marcha", "visto": "en marcha", "hecho": "hecho", "error": "ERROR, no se pudo hacer"}
+          L += ["", "## Encargos del equipo desde la app (se hacen al momento; esto es para que lo sepas)", ""]
           for e in d.get("encargos", []):
-              L.append(f"- {e['created_at'][:16].replace('T', ' ')} · {'NUEVO, hacer ahora' if e['id'] in nuevos else 'visto'} · {e.get('autor') or 'Equipo'}: {e['texto']}")
+              L.append(f"- {e['created_at'][:16].replace('T', ' ')} · {NE.get(e['estado'], e['estado'])} · {e.get('autor') or 'Equipo'}: {e['texto']}")
           f = pathlib.Path("social/ESTADO.md"); f.parent.mkdir(exist_ok=True)
           nuevo = "\n".join(L) + "\n"
           if not f.exists() or f.read_text(encoding="utf-8") != nuevo:

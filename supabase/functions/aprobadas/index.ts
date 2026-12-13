@@ -18,10 +18,9 @@ Deno.serve(async (req) => {
           .select("id,titulo,clave,estado,comentario,decidido_por,decidido_at,resultado,enlaces,created_at")
           .in("tipo", tipo.split(",")).order("created_at", { ascending: false }).limit(300);
         if (error) throw error;
-        // Encàrrecs de l'equip: es lliuren una vegada a l'agent i queden com a vistos
-        const { data: enc } = await db.from("encargos").update({ estado: "visto" }).eq("estado", "nuevo").select("*");
+        // Encàrrecs de l'equip (els fa al moment la funció «rehacer»; aquí només per informar l'agent diari)
         const { data: recientes } = await db.from("encargos").select("*").order("created_at", { ascending: false }).limit(30);
-        return json({ propuestas: data ?? [], encargos_nuevos: enc ?? [], encargos: recientes ?? [] });
+        return json({ propuestas: data ?? [], encargos: recientes ?? [] });
       }
       const { data: ap, error } = await db.from("propuestas")
         .update({ estado: "ejecutando", updated_at: new Date().toISOString() })

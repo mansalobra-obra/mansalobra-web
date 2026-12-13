@@ -1,0 +1,99 @@
+# Refà al moment una publicació de xarxes (canvis demanats a l'app) o en fa una de nova (encàrrec des de l'app).
+# El llança la funció «rehacer» de Supabase. El text el fa Claude (a la funció); aquí es generen les imatges i es torna a l'app.
+name: Xarxes · fer canvis o encàrrec al moment
+
+on:
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: 'cambios:<id de la proposta> o encargo:<id>'
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: xarxes-rehacer
+  cancel-in-progress: false
+
+jobs:
+  rehacer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Preparar
+        run: |
+          pip install --quiet playwright pillow
+          python3 -m playwright install --with-deps chromium > /dev/null
+      - name: Fer-ho
+        env:
+          TAREA: ${{ inputs.tarea }}
+        run: |
+          set -euo pipefail
+          git config user.name "Mans a l'Obra (agent)"
+          git config user.email "reformesmansalobra@gmail.com"
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          export TOKEN
+          python3 - <<'PY'
+          import json, os, subprocess, pathlib, urllib.request
+          API = "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/"
+          H = {"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"}
+          tarea = os.environ["TAREA"]
+          def llamar(fn, body):
+              req = urllib.request.Request(API + fn, data=json.dumps(body).encode(), headers=H, method="POST")
+              try:
+                  return json.loads(urllib.request.urlopen(req, timeout=170).read())
+              except urllib.error.HTTPError as e:
+                  raise RuntimeError(e.read().decode()[:400])
+          def sh(*a, check=True):
+              r = subprocess.run(a, capture_output=True, text=True)
+              if check and r.returncode: raise RuntimeError((r.stdout + r.stderr)[-600:])
+              return r
+          try:
+              res = llamar("rehacer", {"tarea": tarea})
+              if res.get("error"): raise RuntimeError(res["error"])
+              rama, carpeta = res["rama"], res["carpeta"]
+              existe = sh("git", "ls-remote", "--exit-code", "--heads", "origin", rama, check=False).returncode == 0
+              if existe:
+                  sh("git", "fetch", "origin", f"{rama}:refs/remotes/origin/{rama}")
+                  sh("git", "checkout", "-B", rama, f"origin/{rama}")
+              else:
+                  sh("git", "checkout", "-B", rama)
+              post, error = res["post"], None
+              for intento in range(3):
+                  d = pathlib.Path(carpeta); d.mkdir(parents=True, exist_ok=True)
+                  post.pop("slug", None)
+                  (d / "post.json").write_text(json.dumps(post, ensure_ascii=False, indent=1), encoding="utf-8")
+                  r = sh("python3", "social/generar.py", carpeta, check=False)
+                  if r.returncode == 0: break
+                  error = (r.stdout + r.stderr)[-400:]
+                  print("Reintent:", error)
+                  res2 = llamar("rehacer", {"tarea": tarea, "error": error, "previo": post})
+                  if res2.get("error"): raise RuntimeError(res2["error"])
+                  post = res2["post"]
+              else:
+                  raise RuntimeError("Las imágenes no caben después de 3 intentos: " + (error or ""))
+              sh("git", "add", carpeta)
+              sh("git", "commit", "-m", ("Xarxes (canvis): " if not res["nueva"] else "Xarxes (encàrrec): ") + (post.get("titulo") or res.get("titulo") or ""))
+              sh("git", "push", "origin", f"HEAD:refs/heads/{rama}")
+              sha = sh("git", "rev-parse", "HEAD").stdout.strip()
+              imgs = sorted(pathlib.Path(carpeta).glob("*.jpg"), key=lambda f: int(f.stem) if f.stem.isdigit() else 99)
+              base = f"https://raw.githubusercontent.com/mansalobra-obra/mansalobra-web/{sha}/"
+              texto = post.get("texto", "")
+              prop = {"area": "marketing", "tipo": "post", "clave": rama, "agente": "xarxes",
+                      "titulo": post.get("titulo") or texto.split("\n")[0][:120],
+                      "resumen": post.get("resumen") or texto.split("\n")[0][:300], "enlaces": [],
+                      "contenido": {"rama": rama, "carpeta": carpeta, "imagenes": [base + str(f) for f in imgs], "texto": texto}}
+              print(llamar("ingesta", prop))
+              llamar("rehacer", {"tarea": tarea, "hecho": True})
+          except Exception as e:
+              print("ERROR", e)
+              try: llamar("rehacer", {"tarea": tarea, "fallo": str(e)[:300]})
+              except Exception as e2: print("No s'ha pogut avisar:", e2)
+              raise SystemExit(1)
+          PY
