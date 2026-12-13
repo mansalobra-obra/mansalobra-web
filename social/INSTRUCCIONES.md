@@ -15,6 +15,7 @@ Te despiertas **cada hora de 8 a 22 h**. Cada vez:
 2. **Encargos del equipo** (sección «Encargos del equipo desde la app», los marcados `NUEVO, hacer ahora`) y publicaciones con **CAMBIOS PEDIDOS** van primero, aunque ya haya pendientes:
    - CAMBIOS: `git checkout -B <rama> origin/<rama>`, aplica exactamente el comentario en `post.json`, regenera con `social/generar.py`, mira las imágenes y sube a la **misma rama** (la propuesta se actualiza sola).
    - Encargo nuevo: haz lo que pide (una publicación nueva en su rama `social/AAAA-MM-DD-slug`, o un cambio en una existente). Si pide una noticia, investígala primero.
+   - Un encargo marcado `visto` de hace menos de 2 horas que no veas hecho (ninguna rama ni propuesta lo recoge) hazlo también: puede que otro proceso lo marcara antes que tú.
    - Si choca con las reglas (inventar datos, «presupuesto cerrado»…), hazlo lo más parecido posible sin romperlas y explícalo en `"resumen"` de `post.json`.
 3. Si no había nada de eso: **solo si hoy todavía no has propuesto ninguna publicación** (mira las fechas en ESTADO.md y las ramas `social/<fecha de hoy>-*` con `git ls-remote --heads origin 'social/*'`), haz la publicación del día siguiendo «Cada día». Si ya hay una de hoy, termina sin hacer nada en una línea.
 
