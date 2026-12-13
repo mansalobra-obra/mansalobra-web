@@ -206,7 +206,7 @@ nav a:hover{background:var(--arena)}
 <section class="wrap serv" id="serveis">
   <div class="top">
     <h2 data-t="s0">Què fem i quant costa</h2>
-    <p data-t="s0d">Ho fem tot nosaltres, des d’una reforma integral fins a la feina més petita. Aquests són preus de partida; per al teu cas, fes el càlcul o demana’ns la visita.</p>
+    <p data-t="s0d">Ens encarreguem de tot, des d’una reforma integral fins a la feina més petita. Aquests són preus de partida; per al teu cas, fes el càlcul o demana’ns la visita.</p>
   </div>
   <ul id="svlist"></ul>
   <p class="note foot" data-t="s9">Preus orientatius, IVA no inclòs. El preu final depèn de l’estat de l’habitatge i dels materials que triïs.</p>
@@ -332,9 +332,67 @@ nav a:hover{background:var(--arena)}
       <div class="q"><button type="button" aria-expanded="false" aria-controls="a2"><b data-t="q2">I si a l’obra surten sorpreses?</b><span></span></button><div class="a" id="a2"><div><p data-t="a2">De vegades, en obrir una paret o aixecar un terra, apareix alguna cosa que abans no es podia veure: una canonada vella, humitats o una biga malmesa. Si passa, t’ho ensenyem, t’expliquem què cal fer i et diem quant costa. No fem res fora del pressupost sense que diguis que sí.</p></div></div></div>
       <div class="q"><button type="button" aria-expanded="false" aria-controls="a7"><b data-t="q7">Veniu per una feina molt petita?</b><span></span></button><div class="a" id="a7"><div><p data-t="a7">Sí. Les feines petites tenen un preu mínim de sortida que inclou la primera hora. Si en tens unes quantes, ajunta-les i les fem el mateix dia.</p></div></div></div>
       <div class="q"><button type="button" aria-expanded="false" aria-controls="a3"><b data-t="q3">Quant triga una reforma?</b><span></span></button><div class="a" id="a3"><div><p data-t="a3">Depèn de la feina: pintar un pis sol ser qüestió de dies, i un bany o una cuina, d’algunes setmanes. La data concreta d’inici i d’entrega va escrita al pressupost.</p></div></div></div>
-      <div class="q"><button type="button" aria-expanded="false" aria-controls="a4"><b data-t="q4">Qui fa la feina?</b><span></span></button><div class="a" id="a4"><div><p data-t="a4">Nosaltres. Pintura, paleta, lampisteria, electricitat, parquet, cuines i banys: ho fem tot, i la mateixa persona porta la teva obra de principi a fi.</p></div></div></div>
+      <div class="q"><button type="button" aria-expanded="false" aria-controls="a4"><b data-t="q4">Qui fa la feina?</b><span></span></button><div class="a" id="a4"><div><p data-t="a4">Professionals de confiança de la zona, coordinats per nosaltres: pintors, paletes, lampistes, electricistes, parquetistes… Tu parles sempre amb una sola persona, que porta la teva obra de principi a fi i en respon.</p></div></div></div>
       <div class="q"><button type="button" aria-expanded="false" aria-controls="a5"><b data-t="q5">Puc parlar en castellà?</b><span></span></button><div class="a" id="a5"><div><p data-t="a5">És clar. Parlem català i castellà, com et vagi millor.</p></div></div></div>
     </div>
+  </div>
+</section>
+
+<style>
+.join{background:var(--arena);padding-block:clamp(64px,9vw,112px)}
+.join .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:start}
+.join .lead{color:var(--suave);max-width:30em;margin:18px 0 22px;font-size:18px}
+.join ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.join li{display:flex;gap:12px;align-items:flex-start;font-size:17px}
+.join li b{width:10px;height:10px;background:var(--terra);border-radius:2px;flex:none;margin-top:8px}
+.jf{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:clamp(20px,3vw,32px);display:grid;gap:14px}
+.jf label{display:grid;gap:6px;font-weight:700;font-size:15px}
+.jf input,.jf select,.jf textarea{font:16px/1.4 'DM Sans',sans-serif;width:100%;min-height:48px;padding:12px 14px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+.jf textarea{min-height:96px;resize:vertical}
+.jf input:focus,.jf select:focus,.jf textarea:focus{outline:none;border-color:var(--terra);box-shadow:0 0 0 3px rgba(180,70,42,.18)}
+.jf .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.jf fieldset{border:0;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap}
+.jf legend{font-weight:700;font-size:15px;margin-bottom:6px}
+.jf .r{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400;min-height:44px;padding:0 14px;border:1.5px solid var(--linea);border-radius:10px;cursor:pointer}
+.jf .r input{width:auto;min-height:0;accent-color:var(--terra)}
+.jf .ok{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--suave)}
+.jf .ok input{width:22px;min-height:22px;margin-top:1px;accent-color:var(--terra);flex:none}
+.jf .hp{position:absolute;left:-9999px}
+.jf .msg{margin:0;font-weight:700}.jf .msg.err{color:var(--terra-o)}.jf .msg.bien{color:var(--wa)}
+@media(max-width:820px){.join .wrap{grid-template-columns:1fr}}
+@media(max-width:480px){.jf .two{grid-template-columns:1fr}}
+</style>
+<section class="join" id="treballa" aria-labelledby="j0">
+  <div class="wrap">
+    <div>
+      <h2 id="j0" data-t="j0">Ets professional? Treballa amb nosaltres</h2>
+      <p class="lead" data-t="j0d">Busquem autònoms i petites empreses del Vallès per fer obres amb nosaltres: paletes, pintors, lampistes, electricistes, parquetistes, fusters i muntadors de cuines.</p>
+      <ul>
+        <li><b></b><span data-t="j1">Nosaltres trobem el client, fem el pressupost i coordinem l’obra.</span></li>
+        <li><b></b><span data-t="j2">Tu fas la teva feina, amb les condicions acordades per escrit abans de començar.</span></li>
+        <li><b></b><span data-t="j3">Obres a Sant Cugat, Sabadell, la Garriga i rodalies.</span></li>
+      </ul>
+    </div>
+    <form class="jf" id="jf" novalidate>
+      <label><span data-t="j4">Nom i cognoms</span><input name="nombre" required maxlength="80" autocomplete="name"></label>
+      <div class="two">
+        <label><span data-t="j5">Ofici</span><select name="oficio" required><option value="" data-t="j5o">Tria’n un</option><option value="paleta" data-t="jo_paleta">Paleta</option><option value="pintor" data-t="jo_pintor">Pintor</option><option value="lampista" data-t="jo_lampista">Lampista</option><option value="electricista" data-t="jo_electricista">Electricista</option><option value="parquet" data-t="jo_parquet">Parquet i terres</option><option value="fuster" data-t="jo_fuster">Fuster</option><option value="cuines" data-t="jo_cuines">Muntatge de cuines</option><option value="pladur" data-t="jo_pladur">Pladur</option><option value="clima" data-t="jo_clima">Climatització</option><option value="altres" data-t="jo_altres">Altres</option></select></label>
+        <label><span data-t="j8">Població</span><input name="municipio" maxlength="80" autocomplete="address-level2"></label>
+      </div>
+      <div class="two">
+        <label><span data-t="j6">Telèfon</span><input name="telefono" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel"></label>
+        <label><span data-t="j7">Correu (opcional)</span><input name="email" type="email" maxlength="120" autocomplete="email"></label>
+      </div>
+      <fieldset><legend data-t="j9">Treballes com a</legend>
+        <label class="r"><input type="radio" name="forma" value="autonomo" checked><span data-t="j9a">Autònom</span></label>
+        <label class="r"><input type="radio" name="forma" value="empresa"><span data-t="j9b">Empresa</span></label>
+      </fieldset>
+      <label><span data-t="j11">Explica’ns una mica (opcional)</span><textarea name="mensaje" maxlength="1500"></textarea></label>
+      <label class="hp" aria-hidden="true">Web<input name="web" tabindex="-1" autocomplete="off"></label>
+      <label class="ok"><input type="checkbox" name="acepto" required><span data-t="j12">Accepto que Mans a l’Obra guardi aquestes dades per contactar amb mi per possibles col·laboracions.</span></label>
+      <button class="btn main" type="submit" data-t="j13">Envia</button>
+      <p class="msg" id="jmsg" role="status" aria-live="polite"></p>
+    </form>
   </div>
 </section>
 
@@ -400,6 +458,7 @@ dialog .x{position:sticky;top:0;float:right;margin:-8px -8px 0 0;width:44px;heig
       <button type="button" data-dlg="d-priv" data-t="L2">Privacitat</button>
       <button type="button" data-dlg="d-cook" data-t="L3">Galetes</button>
       <a href="/blog/">Blog</a>
+      <a href="#treballa" data-t="L4">Treballa amb nosaltres</a>
     </div>
     <span>© 2026 Mans a l’Obra · Sabadell</span>
   </div>
@@ -420,12 +479,12 @@ dialog .x{position:sticky;top:0;float:right;margin:-8px -8px 0 0;width:44px;heig
 <dialog id="d-priv"><div class="in"><button class="x" type="button" aria-label="Tancar">×</button>
   <div class="l-ca"><h2>Privacitat</h2>
   <h3>Qui tracta les teves dades</h3><p><span class="blank">Nom del titular</span>, NIF <span class="blank">pendent</span>, reformesmansalobra@gmail.com.</p>
-  <h3>Quines dades i per a què</h3><p>La calculadora funciona dins del teu navegador i no envia cap dada a cap servidor. Només si decideixes enviar-nos el resultat per WhatsApp, o ens truques o escrius, rebem el teu nom, telèfon i el que ens expliquis, i ho fem servir únicament per respondre’t i preparar el pressupost.</p>
+  <h3>Quines dades i per a què</h3><p>La calculadora funciona dins del teu navegador i no envia cap dada a cap servidor. Només si decideixes enviar-nos el resultat per WhatsApp, o ens truques o escrius, rebem el teu nom, telèfon i el que ens expliquis, i ho fem servir únicament per respondre’t i preparar el pressupost. Si ens escrius des del formulari «Treballa amb nosaltres», guardem el que hi poses només per valorar una possible col·laboració i contactar amb tu.</p>
   <h3>Quant de temps</h3><p>Mentre duri la relació i els terminis legals que corresponguin.</p>
   <h3>Els teus drets</h3><p>Pots demanar l’accés, la rectificació o la supressió de les teves dades escrivint a reformesmansalobra@gmail.com, i reclamar davant l’Autoritat Catalana de Protecció de Dades.</p></div>
   <div class="l-es"><h2>Privacidad</h2>
   <h3>Quién trata tus datos</h3><p><span class="blank">Nombre del titular</span>, NIF <span class="blank">pendiente</span>, reformesmansalobra@gmail.com.</p>
-  <h3>Qué datos y para qué</h3><p>La calculadora funciona dentro de tu navegador y no envía ningún dato a ningún servidor. Solo si decides enviarnos el resultado por WhatsApp, o nos llamas o escribes, recibimos tu nombre, teléfono y lo que nos cuentes, y lo usamos únicamente para responderte y preparar el presupuesto.</p>
+  <h3>Qué datos y para qué</h3><p>La calculadora funciona dentro de tu navegador y no envía ningún dato a ningún servidor. Solo si decides enviarnos el resultado por WhatsApp, o nos llamas o escribes, recibimos tu nombre, teléfono y lo que nos cuentes, y lo usamos únicamente para responderte y preparar el presupuesto. Si nos escribes desde el formulario «Trabaja con nosotros», guardamos lo que pongas solo para valorar una posible colaboración y contactar contigo.</p>
   <h3>Cuánto tiempo</h3><p>Mientras dure la relación y los plazos legales que correspondan.</p>
   <h3>Tus derechos</h3><p>Puedes pedir el acceso, la rectificación o la supresión de tus datos escribiendo a reformesmansalobra@gmail.com, y reclamar ante la Autoritat Catalana de Protecció de Dades.</p></div>
 </div></dialog>
@@ -454,14 +513,15 @@ const P = {
 
 const T = {
  ca:{},
- es:{nav0:'Calcula el precio',nav1:'Servicios y precios',nav5:'Quiénes somos',nav4:'Preguntas',
+ es:{j0:'¿Eres profesional? Trabaja con nosotros',j0d:'Buscamos autónomos y pequeñas empresas del Vallès para hacer obras con nosotros: albañiles, pintores, fontaneros, electricistas, parquetistas, carpinteros y montadores de cocinas.',j1:'Nosotros encontramos al cliente, hacemos el presupuesto y coordinamos la obra.',j2:'Tú haces tu trabajo, con las condiciones acordadas por escrito antes de empezar.',j3:'Obras en Sant Cugat, Sabadell, La Garriga y alrededores.',j4:'Nombre y apellidos',j5:'Oficio',j5o:'Elige uno',j8:'Población',j6:'Teléfono',j7:'Email (opcional)',j9:'Trabajas como',j9a:'Autónomo',j9b:'Empresa',j11:'Cuéntanos un poco (opcional)',j12:'Acepto que Mans a l’Obra guarde estos datos para contactar conmigo por posibles colaboraciones.',j13:'Enviar',L4:'Trabaja con nosotros',jo_paleta:'Albañil',jo_pintor:'Pintor',jo_lampista:'Fontanero',jo_electricista:'Electricista',jo_parquet:'Parquet y suelos',jo_fuster:'Carpintero',jo_cuines:'Montaje de cocinas',jo_pladur:'Pladur',jo_clima:'Climatización',jo_altres:'Otros',
+ nav0:'Calcula el precio',nav1:'Servicios y precios',nav5:'Quiénes somos',nav4:'Preguntas',
   h1:'Reformas en el Vallès',sl:'Tu reforma, en buenas manos.',
   lead:'Desde una reforma integral hasta cambiar un plato de ducha, pintar o poner parquet. Y si solo es una bombilla, también vamos.',
   b1:'Escríbenos por WhatsApp',b4:'Calcula el precio',b2:'Llámanos',b3:'Llamar',free:'La visita y el presupuesto son gratis y sin compromiso.',
   k1:'Calcula tu presupuesto en 5 minutos',k2:'Precio orientativo al instante. Lo cerramos en la visita, gratis.',
   p1:'Ningún extra sin tu sí',p1d:'Si en la obra sale una sorpresa, te la enseñamos y te decimos el precio antes de seguir.',p2:'Fecha por escrito',p2d:'Sabes cuándo empezamos y cuándo acabamos.',p3:'Un solo contacto',p3d:'Hablas con una persona, no con cinco gremios.',p4:'Obra limpia',p4d:'Protegemos, recogemos y limpiamos al acabar.',
   w0:'Aquí, una foto vuestra en la obra',w1:'Somos Llorenç y David',w2:'Somos vecinos de Sabadell y llevamos más de 10 años en el sector de las reformas. Ahora nos hemos juntado para liderar este nuevo proyecto.',
-  s0:'Qué hacemos y cuánto cuesta',s0d:'Lo hacemos todo nosotros, desde una reforma integral hasta el trabajo más pequeño. Estos son precios de partida; para tu caso, haz el cálculo o pídenos la visita.',s9:'Precios orientativos, IVA no incluido. El precio final depende del estado de la vivienda y de los materiales que elijas.',
+  s0:'Qué hacemos y cuánto cuesta',s0d:'Nos encargamos de todo, desde una reforma integral hasta el trabajo más pequeño. Estos son precios de partida; para tu caso, haz el cálculo o pídenos la visita.',s9:'Precios orientativos, IVA no incluido. El precio final depende del estado de la vivienda y de los materiales que elijas.',
   c0:'De la primera foto a la llave, sabiendo siempre qué pagas.',c1:'Calcula o escríbenos',c1d:'Haz el cálculo aquí o mándanos unas fotos por WhatsApp. Te contestamos rápido, normalmente el mismo día.',c2:'Visita gratis',c2d:'Vamos a verlo, tomamos medidas y ajustamos el precio orientativo a tu obra real.',c3:'Presupuesto detallado',c3d:'En pocos días, partida por partida, con la fecha de inicio y la fecha de entrega.',c4:'Obra y entrega',c4d:'Una persona de contacto durante toda la obra. Al acabar, lo dejamos limpio y lo revisamos contigo.',
   o0:'Antes y después',o0d:'Arrastra la línea para ver el cambio. Hacemos las fotos desde el mismo sitio y con la misma luz, para que veas exactamente qué ha cambiado.',o0n:'Ilustración de muestra: aquí irán las fotos de vuestras obras.',tb:'ANTES',ta:'DESPUÉS',
   z0:'Reformas en Sant Cugat, Sabadell y La Garriga',z0d:'Aquí es donde trabajamos sobre todo, y también en los pueblos de alrededor. Si estás un poco más lejos, pregúntanos igualmente.',zc:'Pisos y casas en todo Sant Cugat, también en Valldoreix, Mira-sol y La Floresta: desde pintar hasta reformas integrales.',zs:'Somos de aquí. Reformas, baños, cocinas y trabajos pequeños en todos los barrios de la ciudad.',zg:'Casas y pisos en La Garriga y el Vallès Oriental, con el mismo presupuesto detallado y la fecha por escrito.',
@@ -471,7 +531,7 @@ const T = {
   q2:'¿Y si en la obra salen sorpresas?',a2:'A veces, al abrir una pared o levantar un suelo, aparece algo que antes no se podía ver: una tubería vieja, humedades o una viga dañada. Si pasa, te lo enseñamos, te explicamos qué hay que hacer y te decimos cuánto cuesta. No hacemos nada fuera del presupuesto sin que digas que sí.',
   q7:'¿Venís por un trabajo muy pequeño?',a7:'Sí. Los trabajos pequeños tienen un precio mínimo de salida que incluye la primera hora. Si tienes varios, júntalos y los hacemos el mismo día.',
   q3:'¿Cuánto tarda una reforma?',a3:'Depende del trabajo: pintar un piso suele ser cuestión de días, y un baño o una cocina, de algunas semanas. La fecha concreta de inicio y de entrega va escrita en el presupuesto.',
-  q4:'¿Quién hace el trabajo?',a4:'Nosotros. Pintura, albañilería, fontanería, electricidad, parquet, cocinas y baños: lo hacemos todo, y la misma persona lleva tu obra de principio a fin.',
+  q4:'¿Quién hace el trabajo?',a4:'Profesionales de confianza de la zona, coordinados por nosotros: pintores, albañiles, fontaneros, electricistas, parquetistas… Tú hablas siempre con una sola persona, que lleva tu obra de principio a fin y responde de ella.',
   q5:'¿Puedo hablar en catalán?',a5:'Claro. Hablamos catalán y castellano, como prefieras.',
   k0:'Hablemos de tu obra',k0d:'Mándanos unas fotos por WhatsApp o llámanos. Si ya has hecho el cálculo, envíanoslo y te proponemos día para la visita.',k3:'Correo',k4:'Horario',k5:'De lunes a viernes, de 8 a 19 h',k0n:'Teléfono, correo, horario e Instagram de muestra.',
   L1:'Aviso legal',L2:'Privacidad',L3:'Cookies'}
@@ -488,7 +548,7 @@ const SV=[
  {k:'cuina',n:['Cuines','Cocinas'],d:['Muntatge de mobles, taulells i electrodomèstics. Si cal moure aigua, llum o rajoles, també ho fem nosaltres.','Montaje de muebles, encimeras y electrodomésticos. Si hay que mover agua, luz o azulejos, también lo hacemos nosotros.'],pr:()=>[eur(P.cuinaMuntMin),['muntatge de mobles','montaje de muebles']]},
  {k:'parquet',n:['Parquet i terres','Parquet y suelos'],d:['Parquet, tarima flotant i terres nous. També polim i envernissem el parquet que ja tens.','Parquet, tarima flotante y suelos nuevos. También pulimos y barnizamos el parquet que ya tienes.'],pr:()=>[P.lam[0]+' €/m²',['tarima instal·lada','tarima instalada']]},
  {k:'petites',n:['Feines petites','Trabajos pequeños'],d:['Canviar una bombeta, penjar un llum, arreglar una persiana o una porta que frega. Cap feina és massa petita.','Cambiar una bombilla, colgar una lámpara, arreglar una persiana o una puerta que roza. Ningún trabajo es demasiado pequeño.'],pr:()=>[eur(P.hora1[0]),['sortida i primera hora','salida y primera hora']]},
- {k:'integral',n:['Reforma integral','Reforma integral'],d:['Un pis sencer, de principi a fi. Tu tries com el vols; nosaltres ho fem tot i et donem les dates per escrit.','Un piso entero, de principio a fin. Tú eliges cómo lo quieres; nosotros lo hacemos todo y te damos las fechas por escrito.'],pr:()=>[P.integral.basica[0]+' €/m²',['segons acabats','según acabados']]}
+ {k:'integral',n:['Reforma integral','Reforma integral'],d:['Un pis sencer, de principi a fi. Tu tries com el vols; nosaltres ens encarreguem de tot i et donem les dates per escrit.','Un piso entero, de principio a fin. Tú eliges cómo lo quieres; nosotros nos encargamos de todo y te damos las fechas por escrito.'],pr:()=>[P.integral.basica[0]+' €/m²',['segons acabats','según acabados']]}
 ];
 function renderSv(){
   const i=lang==='es'?1:0;
@@ -633,6 +693,28 @@ document.querySelectorAll('.q button').forEach(b=>b.addEventListener('click',()=
 document.querySelectorAll('[data-dlg]').forEach(b=>b.addEventListener('click',()=>{const d=document.getElementById(b.dataset.dlg);if(d.showModal)d.showModal();else d.setAttribute('open','')}));
 document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.x').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close()})});
 }
+
+// Formulari «Treballa amb nosaltres» → app de l'equip
+(function(){
+  const f=document.getElementById('jf'); if(!f) return;
+  const m=document.getElementById('jmsg');
+  const tr=(ca,es)=>document.querySelector('[data-l=es]')?.getAttribute('aria-pressed')==='true'?es:ca;
+  f.addEventListener('submit',async e=>{
+    e.preventDefault(); m.className='msg'; m.textContent='';
+    const d=Object.fromEntries(new FormData(f));
+    if(!d.nombre.trim()||!d.oficio||d.telefono.replace(/\D/g,'').length<9){m.className='msg err';m.textContent=tr('Falta el nom, l’ofici o un telèfon vàlid.','Falta el nombre, el oficio o un teléfono válido.');return}
+    if(!f.acepto.checked){m.className='msg err';m.textContent=tr('Cal que acceptis que guardem les dades.','Tienes que aceptar que guardemos los datos.');return}
+    const b=f.querySelector('button');b.disabled=true;
+    const of=f.oficio.options[f.oficio.selectedIndex].textContent;
+    try{
+      const r=await fetch('https://oiarpwugrfaytlpmucvm.supabase.co/rest/v1/rpc/solicitud_profesional',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_rHZrf7lNnRAfuAawz5NWjg_dv3d8Mvv'},
+        body:JSON.stringify({p_nombre:d.nombre,p_oficio:of,p_telefono:d.telefono,p_email:d.email||null,p_municipio:d.municipio||null,p_forma:d.forma==='empresa'?'Empresa':'Autónomo',p_mensaje:d.mensaje||null,p_web:d.web||null})});
+      if(!r.ok) throw new Error(r.status);
+      f.reset(); m.className='msg bien'; m.textContent=tr('Gràcies! Ens posarem en contacte amb tu aviat.','¡Gracias! Nos pondremos en contacto contigo pronto.');
+    }catch(err){m.className='msg err';m.textContent=tr('No s’ha pogut enviar. Escriu-nos a reformesmansalobra@gmail.com.','No se ha podido enviar. Escríbenos a reformesmansalobra@gmail.com.')}
+    b.disabled=false;
+  });
+})();
 </script>
 </body>
 </html>
