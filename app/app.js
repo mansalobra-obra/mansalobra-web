@@ -40,49 +40,69 @@ function toast(t) {
 }
 
 // ---------------------------------------------------------------- acceso
-function pintarLogin(msg = '') {
+function pintarLogin(msg = '', modo = 'entrar') {
+  const crear = modo === 'crear';
   $root.innerHTML = `<div class="login">
     <svg aria-hidden="true"><use href="#logo"/></svg>
     <h1>Mans a l'Obra</h1>
-    <p class="muted">La app del equipo. Entra con tu correo: te mandamos un código.</p>
-    <form id="f-mail">
+    <p class="muted">${crear ? 'Primera vez: elige una contraseña para tu correo. Te llegará un email para confirmarlo.' : 'La app del equipo. Entra con tu correo y tu contraseña.'}</p>
+    <form id="f-login">
       <label for="mail" class="muted">Correo</label>
       <input id="mail" type="email" autocomplete="email" required placeholder="tu@correo.com" value="${esc(localStorage.getItem('mao-mail') || '')}">
-      <button class="btn terra full" type="submit">Enviar código</button>
+      <label for="pw" class="muted">Contraseña${crear ? ' (mínimo 8 caracteres)' : ''}</label>
+      <input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required minlength="${crear ? 8 : 1}">
+      <button class="btn terra full" type="submit">${crear ? 'Crear mi acceso' : 'Entrar'}</button>
+      <button class="btn line full" type="button" id="cambio">${crear ? 'Ya tengo contraseña' : 'Primera vez: crear contraseña'}</button>
+      ${crear ? '' : '<button class="btn line full" type="button" id="olvido" style="box-shadow:none">He olvidado la contraseña</button>'}
       <p class="err" id="err">${esc(msg)}</p>
     </form></div>`;
-  document.getElementById('f-mail').onsubmit = async (e) => {
+  const err = (t) => { document.getElementById('err').textContent = t; };
+  document.getElementById('cambio').onclick = () => pintarLogin('', crear ? 'entrar' : 'crear');
+  const ol = document.getElementById('olvido');
+  if (ol) ol.onclick = async () => {
+    const email = document.getElementById('mail').value.trim().toLowerCase();
+    if (!email) return err('Escribe primero tu correo.');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/app/#nueva-clave' });
+    err(error ? 'No se ha podido enviar: ' + error.message : 'Te hemos enviado un correo para cambiar la contraseña. Ábrelo en este mismo móvil.');
+  };
+  document.getElementById('f-login').onsubmit = async (e) => {
     e.preventDefault();
     const email = document.getElementById('mail').value.trim().toLowerCase();
-    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Enviando…';
+    const password = document.getElementById('pw').value;
     localStorage.setItem('mao-mail', email);
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/app/' } });
-    if (error) { b.disabled = false; b.textContent = 'Enviar código'; document.getElementById('err').textContent = 'No se ha podido enviar: ' + error.message; return; }
-    pintarCodigo(email);
-  };
-}
-
-function pintarCodigo(email) {
-  $root.innerHTML = `<div class="login">
-    <svg aria-hidden="true"><use href="#logo"/></svg>
-    <h1>Mira tu correo</h1>
-    <p class="muted">Te hemos enviado un código a <b>${esc(email)}</b>. Escríbelo aquí.</p>
-    <form id="f-cod">
-      <label for="cod" class="muted">Código</label>
-      <input id="cod" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10">
-      <button class="btn terra full" type="submit">Entrar</button>
-      <button class="btn line full" type="button" id="otro">Usar otro correo</button>
-      <p class="err" id="err"></p>
-    </form></div>`;
-  document.getElementById('otro').onclick = () => pintarLogin();
-  document.getElementById('f-cod').onsubmit = async (e) => {
-    e.preventDefault();
-    const token = document.getElementById('cod').value.trim();
-    const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-    if (error) { document.getElementById('err').textContent = 'Código incorrecto o caducado. Pide otro.'; return; }
+    const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
+    if (crear) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/app/' } });
+      b.disabled = false;
+      if (error) return err('No se ha podido crear: ' + error.message);
+      if (data.session) return arrancar();
+      return pintarLogin('Listo. Abre el correo que te hemos enviado, pulsa el enlace para confirmarlo y vuelve aquí para entrar.', 'entrar');
+    }
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    b.disabled = false;
+    if (error) {
+      const m = /confirm/i.test(error.message) ? 'Aún no has confirmado tu correo: busca el email de confirmación y pulsa el enlace.' : 'Correo o contraseña incorrectos.';
+      return err(m);
+    }
     arrancar();
   };
 }
+
+function pintarNuevaClave() {
+  $root.innerHTML = `<div class="login">
+    <svg aria-hidden="true"><use href="#logo"/></svg>
+    <h1>Nueva contraseña</h1>
+    <form id="f-nc"><label for="pw" class="muted">Contraseña nueva (mínimo 8 caracteres)</label>
+      <input id="pw" type="password" autocomplete="new-password" required minlength="8">
+      <button class="btn terra full" type="submit">Guardar</button><p class="err" id="err"></p></form></div>`;
+  document.getElementById('f-nc').onsubmit = async (e) => {
+    e.preventDefault();
+    const { error } = await sb.auth.updateUser({ password: document.getElementById('pw').value });
+    if (error) { document.getElementById('err').textContent = error.message; return; }
+    location.hash = 'inicio'; arrancar();
+  };
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') pintarNuevaClave(); });
 
 // ---------------------------------------------------------------- dades
 async function cargar() {
