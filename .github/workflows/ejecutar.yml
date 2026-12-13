@@ -105,3 +105,46 @@ jobs:
               sh("git", "commit", "-m", "Blog: feedback de l'equip des de l'app")
               sh("git", "push", "origin", "HEAD:main")
           PY
+
+  xarxes:
+    # Estat de les propostes d'Instagram/Facebook perquè l'agent sàpiga què s'ha publicat, què cal canviar i què s'ha descartat.
+    # La publicació la fa la funció «social» en el moment d'aprovar-la a l'app.
+    runs-on: ubuntu-latest
+    needs: executar
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Escriure social/ESTADO.md
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          curl -sS --fail-with-body "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/aprobadas?tipo=post,carrusel&listar=1" \
+            -H "Authorization: Bearer $TOKEN" > xarxes.json
+          git config user.name "Mans a l'Obra (app)"
+          git config user.email "reformesmansalobra@gmail.com"
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          ps = json.load(open("xarxes.json"))["propuestas"]
+          NOM = {"pendiente": "PENDIENTE de aprobar", "cambios": "CAMBIOS PEDIDOS", "aprobada": "aprobada, publicándose", "ejecutando": "publicándose",
+                 "publicada": "PUBLICADA", "rechazada": "DESCARTADA", "error": "ERROR al publicar"}
+          L = ["# Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)", ""]
+          for p in ps:
+              L.append(f"- {p['created_at'][:10]} · {NOM.get(p['estado'], p['estado'])} · «{p['titulo']}» · rama {p.get('clave') or '-'}")
+              if p.get("comentario"): L.append(f"  - Comentario de {p.get('decidido_por') or 'el equipo'}: {p['comentario']}")
+              if p["estado"] == "error" and p.get("resultado"): L.append(f"  - Error: {p['resultado']}")
+          f = pathlib.Path("social/ESTADO.md"); f.parent.mkdir(exist_ok=True)
+          nuevo = "\n".join(L) + "\n"
+          if not f.exists() or f.read_text(encoding="utf-8") != nuevo:
+              f.write_text(nuevo, encoding="utf-8")
+              subprocess.run(["git", "add", str(f)], check=True)
+              subprocess.run(["git", "commit", "-m", "Xarxes: estat de les propostes"], check=True)
+              subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+          # Branques ja tancades (publicades o descartades): fora
+          for p in ps:
+              if p["estado"] in ("publicada", "rechazada") and (p.get("clave") or "").startswith("social/"):
+                  subprocess.run(["git", "push", "origin", "--delete", p["clave"]], capture_output=True)
+          PY

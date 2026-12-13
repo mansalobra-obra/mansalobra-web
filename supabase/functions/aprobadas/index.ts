@@ -1,4 +1,5 @@
 // L'executor (GitHub Actions del repo) pregunta què s'ha decidit i informa del resultat.
+//  GET  ?tipo=post,carrusel&listar=1 -> {propuestas:[...]} (només lectura)
 //  GET  ?tipo=blog                 -> {aprobadas:[...], cambios:[...], rechazadas:[...]}  (les aprovades passen a «ejecutando»)
 //  POST {id, ok, resultado}         -> publicada / error (+ aviso a l'app)
 //  POST {id, atendida:true}         -> marca un «cambios»/«rechazada» com a llegit per l'executor
@@ -11,6 +12,14 @@ Deno.serve(async (req) => {
   try {
     if (req.method === "GET") {
       const tipo = new URL(req.url).searchParams.get("tipo") ?? "blog";
+      if (new URL(req.url).searchParams.get("listar")) {
+        // Només lectura: totes les propostes d'aquest tipus (per a l'estat que llegeix l'agent)
+        const { data, error } = await db.from("propuestas")
+          .select("id,titulo,clave,estado,comentario,decidido_por,decidido_at,resultado,enlaces,created_at")
+          .in("tipo", tipo.split(",")).order("created_at", { ascending: false }).limit(300);
+        if (error) throw error;
+        return json({ propuestas: data ?? [] });
+      }
       const { data: ap, error } = await db.from("propuestas")
         .update({ estado: "ejecutando", updated_at: new Date().toISOString() })
         .eq("tipo", tipo).eq("estado", "aprobada").select("*");
