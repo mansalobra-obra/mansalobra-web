@@ -39,7 +39,7 @@ Primer párrafo: la respuesta directa con la cifra (se muestra como entradilla).
 
 - **700–1.100 palabras.** Frases cortas, tono cercano, de tú, como hablarían Llorenç y David en la obra. Nada de relleno ni frases de anuncio.
 - **Idiomas**: cada artículo sale siempre en castellano y en catalán a la vez. El blog en castellano está en /blog/ y el catalán en /blog/ca/; la plantilla enlaza las dos versiones sola.
-- Una **tabla de precios** cuando haya cifras. Siempre «sin IVA» y «orientativo; el precio cerrado se da por escrito después de la visita».
+- Una **tabla de precios** cuando haya cifras. Siempre «sin IVA» y «orientativo; el presupuesto detallado se da por escrito después de la visita».
 - Nombra el municipio (Sant Cugat sobre todo) donde sea natural, sin forzarlo.
 - Termina con una sección «¿Y en tu caso?» que lleve a la calculadora. La plantilla ya añade el bloque de contacto.
 

@@ -1,0 +1,51 @@
+# Quan l'agent de xarxes puja una branca social/*, la publicació (imatges + text) apareix a l'app per aprovar-la.
+# En aprovar-la, la funció «social» la publica a Instagram i a Facebook.
+name: Xarxes · proposta a l'app
+
+on:
+  push:
+    branches: ['social/**']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  proposta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Enviar a l'app
+        env:
+          RAMA: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > propuesta.json
+          import json, os, subprocess, pathlib
+          canv = subprocess.run(["git", "diff", "--name-only", "origin/main...HEAD", "--", "social/posts"],
+                                capture_output=True, text=True, check=True).stdout.split()
+          carpetas = sorted({str(pathlib.Path(f).parent) for f in canv if pathlib.Path(f).parent.joinpath("post.json").exists()})
+          if not carpetas: raise SystemExit("No hi ha cap publicació nova en aquesta branca")
+          d = pathlib.Path(carpetas[-1])
+          post = json.loads((d / "post.json").read_text(encoding="utf-8"))
+          imgs = sorted(d.glob("*.jpg"), key=lambda f: int(f.stem) if f.stem.isdigit() else 99)
+          if not imgs: raise SystemExit("Falten les imatges .jpg (executa social/generar.py)")
+          base = f"https://raw.githubusercontent.com/mansalobra-obra/mansalobra-web/{os.environ['SHA']}/"
+          urls = [base + str(f) for f in imgs]
+          texto = post.get("texto", "")
+          print(json.dumps({
+              "area": "marketing", "tipo": "post", "clave": os.environ["RAMA"], "agente": "xarxes",
+              "titulo": post.get("titulo") or texto.split("\n")[0][:120],
+              "resumen": post.get("resumen") or texto.split("\n")[0][:300],
+              "enlaces": [],
+              "contenido": {"rama": os.environ["RAMA"], "carpeta": str(d), "imagenes": urls, "texto": texto},
+          }, ensure_ascii=False))
+          PY
+          cat propuesta.json
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          curl -sS --fail-with-body -X POST "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/ingesta" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @propuesta.json
