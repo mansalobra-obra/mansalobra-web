@@ -1,0 +1,64 @@
+# Quan l'agent del blog puja una branca blog/*, la proposta apareix a l'app per aprovar-la.
+name: Blog · proposta a l'app
+
+on:
+  push:
+    branches: ['blog/**']
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: 'Branca (p. ex. blog/inici)'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  proposta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rama || github.ref_name }}
+          fetch-depth: 0
+      - name: Enviar a l'app
+        env:
+          RAMA: ${{ inputs.rama || github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > propuesta.json
+          import json, os, re, subprocess, pathlib
+          rama = os.environ["RAMA"]
+          canv = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AM", "origin/main...HEAD", "--", "blog/posts"],
+                                capture_output=True, text=True, check=True).stdout.split()
+          posts = []
+          for f in canv:
+              raw = pathlib.Path(f).read_text(encoding="utf-8")
+              m = re.match(r"^---\n(.*?)\n---\n(.*)$", raw, re.S)
+              if not m: continue
+              meta = dict(l.split(":", 1) for l in m.group(1).splitlines() if ":" in l)
+              meta = {k.strip(): v.strip() for k, v in meta.items()}
+              meta["palabras"] = len(re.findall(r"\w+", m.group(2)))
+              posts.append(meta)
+          if not posts:
+              raise SystemExit("No hi ha cap article nou en aquesta branca")
+          es = next((p for p in posts if p.get("idioma") == "es"), posts[0])
+          ca = next((p for p in posts if p.get("idioma") == "ca"), None)
+          host = re.sub(r"[^a-z0-9]+", "-", rama.lower()).strip("-")
+          base = f"https://mansalobra-web-git-{host}-mans-a-l-obra.vercel.app"
+          enlaces = [{"texto": "Ver en castellano", "url": f"{base}/blog/{es['slug']}/"}]
+          if ca: enlaces.append({"texto": "Veure en català", "url": f"{base}/blog/{ca['slug']}/"})
+          resumen = es.get("descripcio", "")
+          if not ca: resumen += " (Falta la versión en catalán.)"
+          print(json.dumps({
+              "area": "marketing", "tipo": "blog", "clave": rama, "agente": "blog",
+              "titulo": es["titol"], "resumen": resumen, "enlaces": enlaces,
+              "contenido": {"rama": rama, "posts": posts},
+          }, ensure_ascii=False))
+          PY
+          cat propuesta.json
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          curl -sS --fail-with-body -X POST "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/ingesta" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @propuesta.json
