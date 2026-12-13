@@ -43,6 +43,10 @@ Tu trabajo es dejar el correo **ordenado y preparado**, sin decidir por ellos.
    - Crea una tarea con lo que hay que hacer y la fecha límite si la hay.
    - Si no hay que hacer nada, crea un aviso corto.
 
+   **d bis) Contratos y documentos que hay que guardar**: contratos firmados, pólizas, certificados, o PDFs que Llorenç o David se reenvían a este correo (por ejemplo, con «Guardar» en el asunto).
+   - Si el documento va **adjunto**, súbelo a Drive en `Mans a l'Obra/Contratos y documentos`, con el nombre `AAAA-MM-DD Empresa Qué es.pdf`. No crees tarea, solo el aviso del resumen.
+   - Si solo hay un **enlace** (por ejemplo, «Ver contrato»), no lo abras. Crea una tarea para el destinatario: «Descargar … y reenviarlo a este correo con "Guardar" en el asunto». Así se archivará en la siguiente pasada.
+
    **e) Candidato que quiere trabajar con ellos**: crea una tarea «Llamar a Nombre (candidato: oficio)» con su contacto en `detalle`.
 
    **f) Avisos de servicios**: GitHub, Meta/Instagram/Facebook, Google, Vercel, Supabase, newsletters, publicidad.
