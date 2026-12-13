@@ -740,7 +740,7 @@ function vistaObra(id) {
     <button class="btn line full" type="submit">Añadir extra</button></form>
 
   <h3>Materiales</h3>
-  ${X.materiales.length ? `<div class="lista">${X.materiales.map((x) => `<div class="fila"><span><b>${esc(x.descripcion)}</b><small>${esc([x.cantidad, x.proveedor].filter(Boolean).join(' · '))}</small></span><button class="mini mat-${esc(x.estado)}" data-mat="${x.id}" data-ob="${ob.id}" data-est="${esc(x.estado)}">${{ pendiente: 'Por pedir', pedido: 'Pedido', recibido: 'Recibido' }[x.estado]}</button></div>`).join('')}</div>` : ''}
+  ${X.materiales.length ? `<div class="lista">${X.materiales.map((x) => `<div class="fila"><span><b>${esc(x.descripcion)}</b><small>${esc([x.cantidad, x.proveedor].filter(Boolean).join(' · '))}</small></span><button class="mini mat-${esc(x.estado)}" data-mat="${x.id}" data-ob="${ob.id}" data-mes="${esc(x.estado)}">${{ pendiente: 'Por pedir', pedido: 'Pedido', recibido: 'Recibido' }[x.estado]}</button></div>`).join('')}</div>` : ''}
   <form id="f-mat" class="card form" data-id="${ob.id}"><label for="ma-d">Añadir material</label>
     <input type="text" id="ma-d" required placeholder="Ej.: plato de ducha 80×120 blanco">
     <div class="dos"><input type="text" id="ma-c" placeholder="Cantidad"><input type="text" id="ma-p" placeholder="Dónde (tienda)"></div>
@@ -938,7 +938,7 @@ const tareasPend = () => S.tareas.filter((t) => t.estado === 'pendiente').sort((
 function filaTarea(t) {
   const tarde = t.fecha && t.fecha < hoyISO() && t.estado === 'pendiente';
   const nc = S.tcom.filter((c) => c.tarea_id === t.id).length;
-  return `<div class="fila tarea"><button class="check ${t.estado === 'hecha' ? 'on' : ''}" data-hecha="${t.id}" data-est="${t.estado}" aria-label="${t.estado === 'hecha' ? 'Marcar como pendiente' : 'Marcar como hecha'}">✓</button>
+  return `<div class="fila tarea"><button class="check ${t.estado === 'hecha' ? 'on' : ''}" data-hecha="${t.id}" data-tes="${t.estado}" aria-label="${t.estado === 'hecha' ? 'Marcar como pendiente' : 'Marcar como hecha'}">✓</button>
     <a href="#ta/${t.id}"><b class="${t.estado === 'hecha' ? 'tachada' : ''}">${esc(t.titulo)}</b><small class="${tarde ? 'tarde' : ''}">${esc(t.owner || 'Sin asignar')}${t.fecha ? ' · ' + esc(diaCorto(t.fecha)) : ''}${nc ? ' · 💬 ' + nc : ''}${t.origen === 'correo' ? ' · del correo' : ''}</small></a></div>`;
 }
 function bloqueTareas() {
@@ -979,7 +979,7 @@ function vistaTarea(id) {
     <h4>${esc(t.titulo)}</h4>
     ${t.detalle ? `<div class="comentario">${esc(t.detalle).replace(/\n/g, '<br>').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ''}
     <p class="muted" style="font-size:13px;margin:8px 0 0">La creó ${esc(t.autor || '—')} · ${esc(fecha(t.created_at))}</p>
-    <button class="btn ${t.estado === 'hecha' ? 'line' : 'ok'} full" style="margin-top:12px" data-hecha="${t.id}" data-est="${t.estado}">${t.estado === 'hecha' ? 'Volver a abrir' : '✓ Hecha'}</button>
+    <button class="btn ${t.estado === 'hecha' ? 'line' : 'ok'} full" style="margin-top:12px" data-hecha="${t.id}" data-tes="${t.estado}">${t.estado === 'hecha' ? 'Volver a abrir' : '✓ Hecha'}</button>
   </article>
   <h3>Conversación</h3>
   ${com.length ? `<div class="chat">${com.map((c) => `<div class="msg ${c.autor === S.nombre ? 'yo' : ''}"><b>${esc(c.autor || '')}</b>${esc(c.texto).replace(/\n/g, '<br>')}<small>${esc(fecha(c.created_at))}</small></div>`).join('')}</div>` : '<p class="muted">Aún no hay mensajes.</p>'}
@@ -1135,14 +1135,14 @@ $root.addEventListener('click', (e) => {
   if (b.dataset.cv) { S.cvista = b.dataset.cv; return pintar(); }
   if (b.dataset.ov) { S.ovista = b.dataset.ov; return pintar(); }
   if (b.dataset.tv) { S.tvista = b.dataset.tv; return pintar(); }
-  if (b.dataset.hecha) { const h = b.dataset.est !== 'hecha'; return accion(() => sb.from('tareas').update({ estado: h ? 'hecha' : 'pendiente', hecha_at: h ? new Date().toISOString() : null }).eq('id', b.dataset.hecha), h ? 'Hecha ✓' : 'Vuelve a estar pendiente'); }
+  if (b.dataset.hecha) { const h = b.dataset.tes !== 'hecha'; return accion(() => sb.from('tareas').update({ estado: h ? 'hecha' : 'pendiente', hecha_at: h ? new Date().toISOString() : null }).eq('id', b.dataset.hecha), h ? 'Hecha ✓' : 'Vuelve a estar pendiente'); }
   if (b.dataset.borrartarea) { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Pulsa otra vez para borrarla'; return; } return (async () => { const { error } = await sb.from('tareas').delete().eq('id', b.dataset.borrartarea); if (error) return toast('Error: ' + error.message); toast('Tarea borrada'); await cargar(); location.hash = 'tareas'; })(); }
   if (b.id === 'b-cal-copiar') return (async () => { try { await navigator.clipboard.writeText(S.enlaceCal); toast('Enlace copiado'); } catch (_) { toast('Mantén pulsado el enlace para copiarlo'); } })();
   if (b.dataset.av) { S.avista = b.dataset.av; return pintar(); }
   if (b.dataset.obest) return accion(() => sb.from('obras').update({ estado: b.dataset.obest, ...(b.dataset.obest === 'terminada' ? { fecha_fin_real: hoyISO() } : {}) }).eq('id', b.dataset.id), 'Estado cambiado');
   if (b.dataset.deldia) return accion(() => sb.from('obra_dias').delete().eq('id', b.dataset.deldia), 'Día quitado');
   if (b.dataset.apx) return accion(() => sb.from('obra_extras').update({ aprobado: true, aprobado_at: new Date().toISOString() }).eq('id', b.dataset.apx), 'Extra aprobado', Number(b.dataset.ob));
-  if (b.dataset.mat) { const sig = { pendiente: 'pedido', pedido: 'recibido', recibido: 'pendiente' }[b.dataset.est]; return accion(() => sb.from('obra_materiales').update({ estado: sig }).eq('id', b.dataset.mat), null, Number(b.dataset.ob)); }
+  if (b.dataset.mat) { const sig = { pendiente: 'pedido', pedido: 'recibido', recibido: 'pendiente' }[b.dataset.mes]; return accion(() => sb.from('obra_materiales').update({ estado: sig }).eq('id', b.dataset.mat), null, Number(b.dataset.ob)); }
   if (b.dataset.cobrar) return accion(() => sb.from('cobros').update({ cobrado_at: hoyISO() }).eq('id', b.dataset.cobrar), 'Cobro apuntado');
   if (b.dataset.compag) return accion(() => sb.from('obras').update({ comision_pagada: true }).eq('id', b.dataset.compag), 'Comisión pagada');
   if (b.dataset.delpa !== undefined) { b.closest('.partida').remove(); return totalesPres(); }
