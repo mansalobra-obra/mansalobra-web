@@ -19,3 +19,9 @@ verify_jwt = false
 
 [functions.rehacer]
 verify_jwt = false
+
+[functions.calendario]
+verify_jwt = false
+
+[functions.buzon]
+verify_jwt = false

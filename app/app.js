@@ -22,7 +22,7 @@ const PROXIMAMENTE = {
 const S = { email: null, nombre: null, propuestas: [], avisos: [], filtroMk: 'pendientes', cargado: false,
   contactos: [], miembros: [], eventos: {}, cf: { estado: '', tipo: '', muni: '', q: '' },
   ops: [], opev: {}, of: '', cvista: 'op',
-  obras: [], pres: [], cobros: [], gastos: [], dias: [], obx: {}, ovista: 'marcha', avista: 'pres' };
+  obras: [], pres: [], cobros: [], gastos: [], dias: [], obx: {}, ovista: 'marcha', avista: 'pres', tareas: [], tcom: [], tvista: 'mias', gcal: null, gcalOk: false, enlaceCal: null };
 const EST_CT = { por_contactar: 'Por contactar', contactado: 'Contactado', visitado: 'Visitado', interesado: 'Interesado', colaboracion: 'Colaboramos', descartado: 'Descartado' };
 const TIPO_CT = { administrador: 'Administración de fincas', inmobiliaria: 'Inmobiliaria', arquitecto: 'Arquitecto', interiorista: 'Interiorista', materiales: 'Tienda de materiales', aseguradora: 'Aseguradora', inversor: 'Inversor', profesional: 'Profesional de oficio', otro: 'Otro' };
 const CANAL = { llamada: 'Llamada', visita: 'Visita', email: 'Email', whatsapp: 'WhatsApp', otro: 'Otro' };
@@ -123,6 +123,11 @@ async function cargar() {
     sb.from('oportunidades').select('*').order('created_at', { ascending: false }).limit(2000),
   ]);
   if (!o.error) S.ops = o.data;
+  const [ta, tc] = await Promise.all([
+    sb.from('tareas').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('tarea_comentarios').select('*').order('created_at').limit(3000),
+  ]);
+  if (!ta.error) S.tareas = ta.data; if (!tc.error) S.tcom = tc.data;
   await cargarCRM();
   if (!p.error) S.propuestas = p.data;
   if (!a.error) S.avisos = a.data;
@@ -139,6 +144,8 @@ function tiempoReal() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'avisos' }, async () => { await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'contactos' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'oportunidades' }, async () => { if (editando()) return; await cargar(); pintar(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tareas' }, async () => { if (editando()) return; await cargar(); pintar(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tarea_comentarios' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'obras' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'presupuestos' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .subscribe();
@@ -198,6 +205,7 @@ function vistaInicio() {
     <h2>Hola${S.nombre ? ', ' + esc(S.nombre) : ''}</h2>
     <h3>Necesita tu OK (${pend.length})</h3>
     ${pend.length ? pend.map((p) => tarjeta(p)).join('') : '<div class="vacio">Nada pendiente. Todo al día 👌</div>'}
+    ${bloqueTareas()}
     ${S.dias.filter((x) => x.fecha === hoyISO()).length ? `<h3>Hoy en obra</h3><div class="lista">${S.dias.filter((x) => x.fecha === hoyISO()).map((x) => { const ob = S.obras.find((o) => o.id === x.obra_id); return ob ? `<a class="fila" href="#ob/${ob.id}"><span><b>${esc(ob.titulo)}</b><small>${esc((x.quien || []).join(' y '))} · ${esc(ob.direccion || ob.municipio || '')}</small></span></a>` : ''; }).join('')}</div>` : ''}
     ${S.cobros.filter((x) => !x.cobrado_at && x.vence && x.vence <= hoyISO()).length ? `<h3>Cobros por reclamar</h3><div class="lista">${S.cobros.filter((x) => !x.cobrado_at && x.vence && x.vence <= hoyISO()).map((x) => { const ob = S.obras.find((o) => o.id === x.obra_id) || {}; return `<a class="fila" href="#ob/${ob.id}"><span><b>${esc(ob.cliente || ob.titulo || '')}</b><small>${esc(x.concepto)} · ${eur2(x.importe)}</small></span></a>`; }).join('')}</div>` : ''}
     ${opsHoy().length ? `<h3>Clientes por atender (${opsHoy().length})</h3><div class="lista">${opsHoy().slice(0, 8).map(filaOp).join('')}</div>` : ''}
@@ -237,6 +245,22 @@ function vistaPropuesta(id) {
   return `<p><a href="#${p.area}">← ${esc(NOM_AREA[p.area])}</a></p>${tarjeta(p, { completa: true })}`;
 }
 
+function vistaCalAjustes() {
+  if (S.enlaceCal === null) { S.enlaceCal = ''; sb.rpc('enlace_calendario').then(({ data }) => { S.enlaceCal = data || ''; sb.rpc('hay_calendario_google').then((g) => { S.gcalOk = !!g.data; if (ruta() === 'ajustes') pintar(); }); }); }
+  const url = S.enlaceCal || '';
+  const webcal = url.replace(/^https:/, 'webcal:');
+  return `<h3>Calendario</h3>
+    <div class="card"><p style="margin-top:0"><b>Ver la agenda de la app en tu calendario</b>: visitas, días de obra, entregas y tareas. Se actualiza sola.</p>
+    ${url ? `<div style="display:grid;gap:10px">
+      <a class="btn line" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Añadir a Google Calendar</a>
+      <a class="btn line" href="${esc(webcal)}">Añadir al calendario del iPhone</a>
+      <button class="btn line" id="b-cal-copiar">Copiar el enlace</button></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Es un enlace privado: no lo compartas fuera del equipo.</p>` : '<p class="muted">Cargando…</p>'}</div>
+    <div class="card" style="margin-top:12px"><p style="margin-top:0"><b>Ver el calendario de Google «Mans a l'obra» dentro de la app</b> ${S.gcalOk ? '<span class="tag ob-terminada">Conectado</span>' : ''}</p>
+    <p class="muted" style="font-size:14px">En Google Calendar (en el ordenador): ⚙️ Configuración → el calendario «Mans a l'obra» → <b>Integrar el calendario</b> → copia la <b>Dirección secreta en formato iCal</b> y pégala aquí.</p>
+    <form id="f-gcal" class="form"><input type="url" id="gc-u" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value=""><button class="btn line full" type="submit">${S.gcalOk ? 'Cambiar' : 'Conectar'}</button></form></div>`;
+}
+
 function vistaAjustes() {
   return `<h2>Ajustes</h2>
     <div class="card"><p>Has entrado como <b>${esc(S.email)}</b>.</p>
@@ -244,6 +268,7 @@ function vistaAjustes() {
       <button class="btn line" id="b-push2">Activar avisos en este móvil</button>
       <button class="btn line" id="b-prueba">Enviarme un aviso de prueba</button>
       <button class="btn no" id="b-salir">Cerrar sesión</button></div></div>
+    ${vistaCalAjustes()}
     <p class="muted">Para instalarla: en iPhone, Safari → Compartir → <b>Añadir a pantalla de inicio</b>. En Android, Chrome → menú ⋮ → <b>Instalar app</b>.</p>`;
 }
 
@@ -639,17 +664,10 @@ function filaObra(ob) {
 
 function vistaObras() {
   const v = S.ovista;
-  const seg = `<div class="seg" role="group" aria-label="Vista"><button data-ov="marcha" aria-pressed="${v === 'marcha'}">En marcha</button><button data-ov="cal" aria-pressed="${v === 'cal'}">Calendario</button><button data-ov="fin" aria-pressed="${v === 'fin'}">Terminadas</button></div>`;
+  const seg = `<div class="seg" role="group" aria-label="Vista"><button data-ov="marcha" aria-pressed="${v === 'marcha'}">En marcha</button><button data-ov="cal" aria-pressed="${v === 'cal'}">Agenda</button><button data-ov="fin" aria-pressed="${v === 'fin'}">Terminadas</button></div>`;
   let cuerpo;
   if (v === 'cal') {
-    const dias = []; for (let i = 0; i < 21; i++) dias.push(sumaDias(hoyDia(), i));
-    cuerpo = dias.map((d) => {
-      const it = S.dias.filter((x) => x.fecha === d);
-      if (!it.length && ![0, 6].includes(new Date(d + 'T12:00').getDay())) return `<div class="dia"><b>${esc(diaCorto(d))}</b><span class="muted">Libre</span></div>`;
-      if (!it.length) return '';
-      return `<div class="dia"><b>${esc(diaCorto(d))}</b>${it.map((x) => { const ob = S.obras.find((o) => o.id === x.obra_id); return ob ? `<a href="#ob/${ob.id}">${esc(ob.titulo)}<small>${esc((x.quien || []).join(' y ') || 'Sin asignar')}${x.nota ? ' · ' + esc(x.nota) : ''}</small></a>` : ''; }).join('')}</div>`;
-    }).join('');
-    cuerpo = `<div class="card cal">${cuerpo}</div><p class="muted">Los días se apuntan dentro de cada obra.</p>`;
+    cuerpo = vistaAgenda();
   } else {
     const l = S.obras.filter((o) => (v === 'fin' ? ['terminada', 'cancelada'].includes(o.estado) : !['terminada', 'cancelada'].includes(o.estado)));
     cuerpo = l.length ? `<div class="lista">${l.map(filaObra).join('')}</div>` : `<div class="vacio">${v === 'fin' ? 'Aún no hay obras terminadas.' : 'No hay obras en marcha. Se crean desde un presupuesto aceptado (Clientes → cliente → presupuesto), o a mano aquí abajo.'}</div>`;
@@ -915,15 +933,111 @@ function vistaAdmin() {
   return `<h2>Administración</h2>${seg}${c}`;
 }
 
+// ---------------------------------------------------------------- Tasques entre socis
+const tareasPend = () => S.tareas.filter((t) => t.estado === 'pendiente').sort((a, b) => (a.fecha || '9999').localeCompare(b.fecha || '9999') || b.id - a.id);
+function filaTarea(t) {
+  const tarde = t.fecha && t.fecha < hoyISO() && t.estado === 'pendiente';
+  const nc = S.tcom.filter((c) => c.tarea_id === t.id).length;
+  return `<div class="fila tarea"><button class="check ${t.estado === 'hecha' ? 'on' : ''}" data-hecha="${t.id}" data-est="${t.estado}" aria-label="${t.estado === 'hecha' ? 'Marcar como pendiente' : 'Marcar como hecha'}">✓</button>
+    <a href="#ta/${t.id}"><b class="${t.estado === 'hecha' ? 'tachada' : ''}">${esc(t.titulo)}</b><small class="${tarde ? 'tarde' : ''}">${esc(t.owner || 'Sin asignar')}${t.fecha ? ' · ' + esc(diaCorto(t.fecha)) : ''}${nc ? ' · 💬 ' + nc : ''}${t.origen === 'correo' ? ' · del correo' : ''}</small></a></div>`;
+}
+function bloqueTareas() {
+  const mias = tareasPend().filter((t) => t.owner === S.nombre || !t.owner);
+  const otro = tareasPend().filter((t) => t.owner && t.owner !== S.nombre);
+  return `<h3>Tareas</h3>
+    ${mias.length ? `<div class="lista">${mias.slice(0, 8).map(filaTarea).join('')}</div>` : '<div class="vacio">No tienes tareas pendientes.</div>'}
+    ${otro.length ? `<p class="muted" style="margin:10px 0 6px">De ${esc(otro[0].owner)}${new Set(otro.map((t) => t.owner)).size > 1 ? ' y otros' : ''} (${otro.length})</p><div class="lista">${otro.slice(0, 5).map(filaTarea).join('')}</div>` : ''}
+    <div class="dos" style="margin-top:10px"><a class="btn terra" href="#ta/nueva">+ Tarea</a><a class="btn line" href="#tareas">Ver todas</a></div>`;
+}
+function vistaTareas() {
+  const v = S.tvista;
+  const l = v === 'hechas' ? S.tareas.filter((t) => t.estado === 'hecha').sort((a, b) => (b.hecha_at || '').localeCompare(a.hecha_at || ''))
+    : tareasPend().filter((t) => v === 'todas' || (v === 'mias' ? t.owner === S.nombre : t.owner !== S.nombre));
+  return `<p><a href="#inicio">← Inicio</a></p><h2>Tareas</h2>
+    <div class="seg g2" role="group" aria-label="Filtro"><button data-tv="mias" aria-pressed="${v === 'mias'}">Mías</button><button data-tv="otros" aria-pressed="${v === 'otros'}">Del resto</button><button data-tv="todas" aria-pressed="${v === 'todas'}">Todas pendientes</button><button data-tv="hechas" aria-pressed="${v === 'hechas'}">Hechas</button></div>
+    ${l.length ? `<div class="lista">${l.slice(0, 300).map(filaTarea).join('')}</div>` : '<div class="vacio">Nada por aquí.</div>'}
+    <a class="btn terra full" href="#ta/nueva" style="margin-top:14px">+ Tarea nueva</a>`;
+}
+function formTarea(t = {}) {
+  const def = t.id ? t.owner : S.miembros.find((m) => m.nombre !== S.nombre)?.nombre;
+  return `<form id="f-tarea" class="form" data-id="${t.id || ''}">
+    <label for="ta-t">Qué hay que hacer</label><input type="text" id="ta-t" required maxlength="200" value="${esc(t.titulo || '')}" placeholder="Ej.: subir el anuncio a Wallapop">
+    <label for="ta-d">Detalles (opcional)</label><textarea id="ta-d">${esc(t.detalle || '')}</textarea>
+    <label>Quién lo hace</label>
+    <div class="seg">${S.miembros.map((m) => `<label><input type="radio" name="owner" value="${esc(m.nombre)}" ${def === m.nombre ? 'checked' : ''}><span>${esc(m.nombre)}${m.nombre === S.nombre ? ' (yo)' : ''}</span></label>`).join('')}<label><input type="radio" name="owner" value="" ${def ? '' : 'checked'}><span>Sin asignar</span></label></div>
+    <label for="ta-f">Para cuándo (opcional)</label><input type="date" id="ta-f" value="${esc(t.fecha || '')}">
+    <button class="btn terra full" type="submit">${t.id ? 'Guardar' : 'Crear tarea'}</button>
+    ${t.id ? '' : '<p class="muted" style="margin:6px 0 0;font-size:14px">Si se la pones a tu socio, le llega un aviso al móvil.</p>'}</form>`;
+}
+function vistaTarea(id) {
+  const t = S.tareas.find((x) => x.id === id);
+  if (!t) return S.cargado ? '<p><a href="#tareas">← Tareas</a></p><div class="vacio">Esta tarea ya no existe.</div>' : '';
+  const com = S.tcom.filter((c) => c.tarea_id === id);
+  return `<p><a href="#tareas">← Tareas</a></p>
+  <article class="card">
+    <div class="meta"><span class="tag ${t.estado === 'hecha' ? 'ob-terminada' : 'pr-enviado'}">${t.estado === 'hecha' ? 'Hecha' : 'Pendiente'}</span><span>${esc(t.owner || 'Sin asignar')}${t.fecha ? ' · ' + esc(diaCorto(t.fecha)) : ''}</span></div>
+    <h4>${esc(t.titulo)}</h4>
+    ${t.detalle ? `<div class="comentario">${esc(t.detalle).replace(/\n/g, '<br>').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ''}
+    <p class="muted" style="font-size:13px;margin:8px 0 0">La creó ${esc(t.autor || '—')} · ${esc(fecha(t.created_at))}</p>
+    <button class="btn ${t.estado === 'hecha' ? 'line' : 'ok'} full" style="margin-top:12px" data-hecha="${t.id}" data-est="${t.estado}">${t.estado === 'hecha' ? 'Volver a abrir' : '✓ Hecha'}</button>
+  </article>
+  <h3>Conversación</h3>
+  ${com.length ? `<div class="chat">${com.map((c) => `<div class="msg ${c.autor === S.nombre ? 'yo' : ''}"><b>${esc(c.autor || '')}</b>${esc(c.texto).replace(/\n/g, '<br>')}<small>${esc(fecha(c.created_at))}</small></div>`).join('')}</div>` : '<p class="muted">Aún no hay mensajes.</p>'}
+  <form id="f-tcom" class="card form" data-id="${t.id}"><textarea id="tc-t" required placeholder="Escribe a tu socio…"></textarea><button class="btn terra full" type="submit">Enviar</button></form>
+  <details class="card" style="margin-top:16px"><summary><b>Editar tarea</b></summary>${formTarea(t)}</details>
+  <button class="btn no full" style="margin-top:12px" data-borrartarea="${t.id}">Borrar tarea</button>`;
+}
+async function guardarTarea(form) {
+  const id = form.dataset.id ? Number(form.dataset.id) : null, v = (k) => form.querySelector('#' + k).value.trim();
+  const fila = { titulo: v('ta-t'), detalle: v('ta-d') || null, owner: form.querySelector('input[name=owner]:checked')?.value || null, fecha: v('ta-f') || null };
+  const r = id ? await sb.from('tareas').update(fila).eq('id', id).select().single() : await sb.from('tareas').insert(fila).select().single();
+  if (r.error) return toast('Error: ' + r.error.message);
+  toast(id ? 'Guardado' : (fila.owner && fila.owner !== S.nombre ? 'Tarea creada. Le llega el aviso a ' + fila.owner : 'Tarea creada'));
+  await cargar(); location.hash = 'ta/' + r.data.id; pintar();
+}
+
+// ---------------------------------------------------------------- Agenda (app + calendari de Google)
+async function cargarGoogle() {
+  if (S.gcal !== null) return;
+  S.gcal = [];
+  const { data, error } = await sb.functions.invoke('calendario?google=1', { method: 'GET' }).catch((e) => ({ error: e }));
+  S.gcal = !error && data && data.eventos ? data.eventos : [];
+  S.gcalOk = !!(data && data.configurado);
+  if (ruta() === 'operaciones' && S.ovista === 'cal' && !editando()) pintar();
+}
+function agendaDia(d) {
+  const it = [];
+  S.ops.filter((o) => o.visita_fecha && o.visita_fecha.slice(0, 10) === d && o.estado !== 'perdido').forEach((o) => it.push({ h: new Date(o.visita_fecha).toTimeString().slice(0, 5), html: `<a href="#op/${o.id}">Visita: ${esc(o.nombre)}<small>${esc([o.servicio, o.municipio, o.responsable].filter(Boolean).join(' · '))}</small></a>` }));
+  S.dias.filter((x) => x.fecha === d).forEach((x) => { const ob = S.obras.find((o) => o.id === x.obra_id); if (ob) it.push({ h: '', html: `<a href="#ob/${ob.id}">Obra: ${esc(ob.titulo)}<small>${esc((x.quien || []).join(' y ') || 'Sin asignar')}${x.nota ? ' · ' + esc(x.nota) : ''}</small></a>` }); });
+  S.obras.filter((o) => o.fecha_fin_prevista === d && !['terminada', 'cancelada'].includes(o.estado)).forEach((o) => it.push({ h: '', html: `<a href="#ob/${o.id}">Entrega: ${esc(o.titulo)}<small>${esc(o.cliente || '')}</small></a>` }));
+  S.tareas.filter((t) => t.fecha === d && t.estado === 'pendiente').forEach((t) => it.push({ h: '', html: `<a href="#ta/${t.id}">Tarea: ${esc(t.titulo)}<small>${esc(t.owner || 'Sin asignar')}</small></a>` }));
+  (S.gcal || []).filter((e) => (e.dia || (e.inicio && new Date(e.inicio).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }))) === d).forEach((e) => it.push({ h: e.inicio ? new Date(e.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }) : '', html: `<span class="gcal">${esc(e.titulo)}<small>Google Calendar${e.lugar ? ' · ' + esc(e.lugar) : ''}</small></span>` }));
+  return it.sort((a, b) => (a.h || '00').localeCompare(b.h || '00'));
+}
+function vistaAgenda() {
+  cargarGoogle();
+  const dias = []; for (let i = 0; i < 21; i++) dias.push(sumaDias(hoyDia(), i));
+  const filas = dias.map((d) => {
+    const it = agendaDia(d), finde = [0, 6].includes(new Date(d + 'T12:00').getDay());
+    if (!it.length && finde) return '';
+    return `<div class="dia ${d === hoyDia() ? 'hoy' : ''}"><b>${esc(d === hoyDia() ? 'Hoy' : diaCorto(d))}</b><div>${it.length ? it.map((x) => `<div class="ev">${x.h ? `<i>${esc(x.h)}</i>` : ''}${x.html}</div>`).join('') : '<span class="muted">Libre</span>'}</div></div>`;
+  }).join('');
+  return `<div class="card cal">${filas}</div>
+    <p class="muted" style="font-size:14px">Visitas, días de obra, entregas y tareas${S.gcalOk ? ', más el calendario de Google «Mans a l\'obra»' : ''}. Para verlo también en el calendario del móvil: <a href="#ajustes">Ajustes → Calendario</a>.</p>`;
+}
+
 function ruta() { return (location.hash || '#inicio').slice(1); }
 
 function pintar() {
   const r = ruta();
-  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : r.startsWith('ob/') ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r;
+  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : (r.startsWith('ta/') || r === 'tareas') ? 'inicio' : r.startsWith('ob/') ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r;
   let cuerpo;
   if (r.startsWith('p/')) cuerpo = vistaPropuesta(r.slice(2));
   else if (r === 'ct/nuevo') cuerpo = vistaNuevoCt();
   else if (r === 'operaciones') cuerpo = vistaObras();
+  else if (r === 'tareas') cuerpo = vistaTareas();
+  else if (r === 'ta/nueva') cuerpo = `<p><a href="#tareas">← Tareas</a></p><h2>Tarea nueva</h2><div class="card">${formTarea()}</div>`;
+  else if (r.startsWith('ta/')) cuerpo = vistaTarea(Number(r.slice(3)));
   else if (r === 'administracion') cuerpo = vistaAdmin();
   else if (r === 'ob/nueva') cuerpo = `<p><a href="#operaciones">← Obras</a></p><h2>Obra nueva</h2><div class="card">${formObra()}</div>`;
   else if (r.startsWith('ob/')) cuerpo = vistaObra(Number(r.slice(3)));
@@ -1020,6 +1134,10 @@ $root.addEventListener('click', (e) => {
   if (b.dataset.of !== undefined) { S.of = b.dataset.of; return pintar(); }
   if (b.dataset.cv) { S.cvista = b.dataset.cv; return pintar(); }
   if (b.dataset.ov) { S.ovista = b.dataset.ov; return pintar(); }
+  if (b.dataset.tv) { S.tvista = b.dataset.tv; return pintar(); }
+  if (b.dataset.hecha) { const h = b.dataset.est !== 'hecha'; return accion(() => sb.from('tareas').update({ estado: h ? 'hecha' : 'pendiente', hecha_at: h ? new Date().toISOString() : null }).eq('id', b.dataset.hecha), h ? 'Hecha ✓' : 'Vuelve a estar pendiente'); }
+  if (b.dataset.borrartarea) { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Pulsa otra vez para borrarla'; return; } return (async () => { const { error } = await sb.from('tareas').delete().eq('id', b.dataset.borrartarea); if (error) return toast('Error: ' + error.message); toast('Tarea borrada'); await cargar(); location.hash = 'tareas'; })(); }
+  if (b.id === 'b-cal-copiar') return (async () => { try { await navigator.clipboard.writeText(S.enlaceCal); toast('Enlace copiado'); } catch (_) { toast('Mantén pulsado el enlace para copiarlo'); } })();
   if (b.dataset.av) { S.avista = b.dataset.av; return pintar(); }
   if (b.dataset.obest) return accion(() => sb.from('obras').update({ estado: b.dataset.obest, ...(b.dataset.obest === 'terminada' ? { fecha_fin_real: hoyISO() } : {}) }).eq('id', b.dataset.id), 'Estado cambiado');
   if (b.dataset.deldia) return accion(() => sb.from('obra_dias').delete().eq('id', b.dataset.deldia), 'Día quitado');
@@ -1047,6 +1165,9 @@ $root.addEventListener('submit', (e) => {
   if (e.target.id === 'f-opev') { e.preventDefault(); guardarOpEv(e.target); }
   if (e.target.id === 'f-op') { e.preventDefault(); guardarOp(e.target); }
   if (e.target.id === 'f-pres') { e.preventDefault(); guardarPres(e.target); }
+  if (e.target.id === 'f-tarea') { e.preventDefault(); guardarTarea(e.target); }
+  if (e.target.id === 'f-tcom') { e.preventDefault(); const f = e.target, txt = f.querySelector('#tc-t').value.trim(); if (txt) accion(() => sb.from('tarea_comentarios').insert({ tarea_id: Number(f.dataset.id), texto: txt }), 'Enviado'); }
+  if (e.target.id === 'f-gcal') { e.preventDefault(); const u = e.target.querySelector('#gc-u').value.trim(); (async () => { const { error } = await sb.rpc('guardar_calendario_google', { p_url: u }); if (error) return toast(error.message.includes('URL_NO_VALIDA') ? 'Esa dirección no es la «dirección secreta en formato iCal» de Google' : 'Error: ' + error.message); S.gcal = null; toast(u ? 'Calendario de Google conectado' : 'Quitado'); pintar(); })(); }
   if (e.target.id === 'f-gasto') { e.preventDefault(); guardarGasto(e.target); }
   if (e.target.id === 'f-obra') { e.preventDefault(); guardarObra(e.target); }
   if (e.target.id === 'f-obfechas') { e.preventDefault(); const f = e.target; accion(() => sb.from('obras').update({ fecha_inicio: f.querySelector('#ob-ini').value || null, fecha_fin_prevista: f.querySelector('#ob-fin').value || null }).eq('id', f.dataset.id), 'Fechas guardadas'); }
