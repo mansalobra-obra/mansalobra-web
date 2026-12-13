@@ -16,13 +16,13 @@ const NOM_TIPO = { blog: 'Artículo del blog', post: 'Instagram y Facebook', ree
 const NOM_ESTADO = { pendiente: 'Pendiente', cambios: 'Cambios pedidos', aprobada: 'Aprobada', ejecutando: 'Publicando…', publicada: 'Publicada', rechazada: 'Descartada', error: 'Error' };
 const PROXIMAMENTE = {
   clientes: ['Recordatorios para no dejar a nadie sin respuesta.'],
-  operaciones: ['Las obras en curso, con fechas de inicio y de entrega.', 'Fotos y vídeos de cada obra (antes y después), que luego usa el agente para las redes.', 'Qué toca hacer cada día y quién va.'],
-  administracion: ['Presupuestos enviados y aceptados.', 'Facturas emitidas y cobradas, y gastos de material.', 'Avisos de impuestos y plazos.'],
+
 };
 
 const S = { email: null, nombre: null, propuestas: [], avisos: [], filtroMk: 'pendientes', cargado: false,
   contactos: [], miembros: [], eventos: {}, cf: { estado: '', tipo: '', muni: '', q: '' },
-  ops: [], opev: {}, of: '', cvista: 'op' };
+  ops: [], opev: {}, of: '', cvista: 'op',
+  obras: [], pres: [], cobros: [], gastos: [], dias: [], obx: {}, ovista: 'marcha', avista: 'pres' };
 const EST_CT = { por_contactar: 'Por contactar', contactado: 'Contactado', visitado: 'Visitado', interesado: 'Interesado', colaboracion: 'Colaboramos', descartado: 'Descartado' };
 const TIPO_CT = { administrador: 'Administración de fincas', inmobiliaria: 'Inmobiliaria', arquitecto: 'Arquitecto', interiorista: 'Interiorista', materiales: 'Tienda de materiales', aseguradora: 'Aseguradora', inversor: 'Inversor', profesional: 'Profesional de oficio', otro: 'Otro' };
 const CANAL = { llamada: 'Llamada', visita: 'Visita', email: 'Email', whatsapp: 'WhatsApp', otro: 'Otro' };
@@ -123,6 +123,7 @@ async function cargar() {
     sb.from('oportunidades').select('*').order('created_at', { ascending: false }).limit(2000),
   ]);
   if (!o.error) S.ops = o.data;
+  await cargarCRM();
   if (!p.error) S.propuestas = p.data;
   if (!a.error) S.avisos = a.data;
   if (!c.error) S.contactos = c.data;
@@ -138,6 +139,8 @@ function tiempoReal() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'avisos' }, async () => { await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'contactos' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'oportunidades' }, async () => { if (editando()) return; await cargar(); pintar(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'obras' }, async () => { if (editando()) return; await cargar(); pintar(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'presupuestos' }, async () => { if (editando()) return; await cargar(); pintar(); })
     .subscribe();
 }
 
@@ -195,6 +198,8 @@ function vistaInicio() {
     <h2>Hola${S.nombre ? ', ' + esc(S.nombre) : ''}</h2>
     <h3>Necesita tu OK (${pend.length})</h3>
     ${pend.length ? pend.map((p) => tarjeta(p)).join('') : '<div class="vacio">Nada pendiente. Todo al día 👌</div>'}
+    ${S.dias.filter((x) => x.fecha === hoyISO()).length ? `<h3>Hoy en obra</h3><div class="lista">${S.dias.filter((x) => x.fecha === hoyISO()).map((x) => { const ob = S.obras.find((o) => o.id === x.obra_id); return ob ? `<a class="fila" href="#ob/${ob.id}"><span><b>${esc(ob.titulo)}</b><small>${esc((x.quien || []).join(' y '))} · ${esc(ob.direccion || ob.municipio || '')}</small></span></a>` : ''; }).join('')}</div>` : ''}
+    ${S.cobros.filter((x) => !x.cobrado_at && x.vence && x.vence <= hoyISO()).length ? `<h3>Cobros por reclamar</h3><div class="lista">${S.cobros.filter((x) => !x.cobrado_at && x.vence && x.vence <= hoyISO()).map((x) => { const ob = S.obras.find((o) => o.id === x.obra_id) || {}; return `<a class="fila" href="#ob/${ob.id}"><span><b>${esc(ob.cliente || ob.titulo || '')}</b><small>${esc(x.concepto)} · ${eur2(x.importe)}</small></span></a>`; }).join('')}</div>` : ''}
     ${opsHoy().length ? `<h3>Clientes por atender (${opsHoy().length})</h3><div class="lista">${opsHoy().slice(0, 8).map(filaOp).join('')}</div>` : ''}
     ${paraHoy().length ? `<h3>Colaboradores para hoy (${paraHoy().length})</h3><div class="lista">${paraHoy().slice(0, 6).map(filaCt).join('')}</div>` : ''}
     <h3>Últimos avisos</h3>${listaAvisos(S.avisos.slice(0, 12))}`;
@@ -359,6 +364,33 @@ async function cargarEventos(id) {
   if (ruta() === 'ct/' + id && !editando()) pintar();
 }
 
+async function accion(fn, msg, recargarObra) {
+  const r = await fn();
+  if (r && r.error) return toast('Error: ' + r.error.message);
+  if (msg) toast(msg);
+  if (recargarObra) delete S.obx[recargarObra];
+  await cargar(); pintar();
+}
+async function guardarObra(form) {
+  const id = form.dataset.id ? Number(form.dataset.id) : null, v = (k) => form.querySelector('#' + k).value.trim();
+  const fila = { titulo: v('ob-t'), cliente: v('ob-cl') || null, telefono: v('ob-tel') || null, direccion: v('ob-dir') || null, municipio: v('ob-mu') || null, descripcion: v('ob-de') || null, importe: v('ob-imp') ? Number(v('ob-imp')) : null, iva_pct: Number(v('ob-iva')), responsable: v('ob-resp') || null };
+  if (!id) fila.entrega = [{ t: 'Repasar acabados con el cliente', ok: false }, { t: 'Obra limpia y escombros retirados', ok: false }, { t: 'Fotos del después', ok: false }, { t: 'Cobro final', ok: false }, { t: 'Pedir reseña en Google', ok: false }];
+  const r = id ? await sb.from('obras').update(fila).eq('id', id).select().single() : await sb.from('obras').insert(fila).select().single();
+  if (r.error) return toast('Error: ' + r.error.message);
+  toast(id ? 'Guardado' : 'Obra creada'); await cargar(); location.hash = 'ob/' + r.data.id; pintar();
+}
+async function guardarDiario(form) {
+  const id = Number(form.dataset.id), files = form.querySelector('#dia-fotos').files, txt = form.querySelector('#dia-txt').value.trim();
+  if (!txt && !files.length) return toast('Escribe algo o añade fotos');
+  const b = form.querySelector('button[type=submit]'); b.disabled = true; b.textContent = files.length ? 'Subiendo fotos…' : 'Guardando…';
+  try {
+    const fotos = files.length ? await subirFotos('obras', String(id), files) : [];
+    const { error } = await sb.from('obra_diario').insert({ obra_id: id, tipo: form.querySelector('input[name=tipo]:checked').value, texto: txt || null, fotos });
+    if (error) throw error;
+    toast('Guardado en el diario'); delete S.obx[id]; await cargar(); pintar();
+  } catch (e) { toast('Error: ' + e.message); b.disabled = false; b.textContent = 'Guardar en el diario'; }
+}
+
 async function encargar(form) {
   const t = form.querySelector('#enc').value.trim(); if (!t) return;
   const b = form.querySelector('button'); b.disabled = true;
@@ -453,6 +485,9 @@ function vistaOp(id) {
     ${o.notas ? `<div class="comentario">${esc(o.notas)}</div>` : ''}
     <p class="muted" style="margin:10px 0 0;font-size:14px">Lo lleva: <b>${esc(o.responsable || 'nadie todavía')}</b></p>
   </article>
+  <h3>Presupuestos</h3>
+  ${S.pres.filter((p) => p.oportunidad_id === o.id).map(filaPres).join('') ? `<div class="lista">${S.pres.filter((p) => p.oportunidad_id === o.id).map(filaPres).join('')}</div>` : ''}
+  <a class="btn line full" href="#pr/nuevo/${o.id}">+ Hacer presupuesto</a>
   <h3>Apuntar</h3>
   <form id="f-opev" class="card form" data-id="${o.id}">
     <div class="seg" role="radiogroup" aria-label="Cómo">${['llamada', 'whatsapp', 'visita', 'nota'].map((k, i) => `<label><input type="radio" name="canal" value="${k}" ${i === 0 ? 'checked' : ''}><span>${{ llamada: 'Llamada', whatsapp: 'WhatsApp', visita: 'Visita', nota: 'Nota' }[k]}</span></label>`).join('')}</div>
@@ -529,20 +564,378 @@ async function guardarOp(form) {
   await cargar(); location.hash = 'op/' + r.data.id; pintar();
 }
 
+// ================================================================ CRM: obres, pressupostos, cobraments, despeses
+const EST_OB = { planificada: 'Planificada', en_curso: 'En curso', pausada: 'Pausada', terminada: 'Terminada', cancelada: 'Cancelada' };
+const EST_PR = { borrador: 'Borrador', enviado: 'Enviado', aceptado: 'Aceptado', rechazado: 'Rechazado' };
+const CAT_G = { material: 'Material', herramienta: 'Herramienta', transporte: 'Transporte', subcontrata: 'Subcontrata', otros: 'Otros' };
+const TIPO_D = { nota: 'Nota', antes: 'Antes', despues: 'Después', incidencia: 'Incidencia' };
+const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+const eur2 = (n) => { const v = r2(n); const [e, d] = v.toFixed(2).split('.'); return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d === '00' ? '' : ',' + d) + ' €'; };
+const baseDe = (pr) => (pr.partidas || []).reduce((s, x) => s + Number(x.cantidad || 0) * Number(x.precio || 0), 0);
+const totalDe = (pr) => r2(baseDe(pr) * (1 + Number(pr.iva_pct || 0) / 100));
+function planPagos(total) {
+  if (total < 1000) return [{ concepto: 'Al acabar la obra', pct: 100 }];
+  if (total < 6000) return [{ concepto: 'Al aceptar el presupuesto (materiales)', pct: 30 }, { concepto: 'Al acabar la obra', pct: 70 }];
+  return [{ concepto: 'Al aceptar el presupuesto (materiales)', pct: 30 }, { concepto: 'A mitad de obra', pct: 40 }, { concepto: 'Al acabar la obra', pct: 30 }];
+}
+const SITE = 'https://www.mansalobra.com';
+const enlacePres = (pr) => `${SITE}/p/?t=${pr.token}`;
+const urlFoto = {};
+async function firmar(bucket, paths) {
+  const falta = paths.filter((p) => p && !urlFoto[bucket + ':' + p]);
+  if (!falta.length) return;
+  const { data } = await sb.storage.from(bucket).createSignedUrls(falta, 3600 * 6);
+  (data || []).forEach((d) => { if (d.signedUrl) urlFoto[bucket + ':' + d.path] = d.signedUrl; });
+}
+async function comprimir(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+}
+async function subirFotos(bucket, prefijo, files) {
+  const out = [];
+  for (const [i, f] of [...files].entries()) {
+    const blob = await comprimir(f).catch(() => f);
+    const path = `${prefijo}/${Date.now()}-${i}.jpg`;
+    const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) throw error;
+    out.push(path);
+  }
+  return out;
+}
+const hoyDia = () => hoyISO();
+const sumaDias = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+
+async function cargarCRM() {
+  const [o, p, c, g, d] = await Promise.all([
+    sb.from('obras').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('presupuestos').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('cobros').select('*').order('vence', { ascending: true }).limit(3000),
+    sb.from('gastos').select('*').order('fecha', { ascending: false }).limit(3000),
+    sb.from('obra_dias').select('*').gte('fecha', sumaDias(hoyDia(), -60)).order('fecha').limit(2000),
+  ]);
+  if (!o.error) S.obras = o.data; if (!p.error) S.pres = p.data; if (!c.error) S.cobros = c.data;
+  if (!g.error) S.gastos = g.data; if (!d.error) S.dias = d.data;
+}
+
+// ---------------------------------------------------------------- Obres
+function numerosObra(ob) {
+  const extras = (S.obx[ob.id]?.extras || []).filter((x) => x.aprobado).reduce((s, x) => s + Number(x.importe || 0), 0);
+  const previsto = r2((Number(ob.importe || 0) + extras) * (1 + Number(ob.iva_pct || 0) / 100));
+  const cob = S.cobros.filter((x) => x.obra_id === ob.id);
+  const cobrado = cob.filter((x) => x.cobrado_at).reduce((s, x) => s + Number(x.importe), 0);
+  const gastos = S.gastos.filter((x) => x.obra_id === ob.id).reduce((s, x) => s + Number(x.total || x.base || 0), 0);
+  const base = Number(ob.importe || 0) + extras;
+  return { extras, previsto, cobrado, pendiente: r2(previsto - cobrado), gastos, margen: r2(base - gastos) };
+}
+
+function filaObra(ob) {
+  const f = ob.fecha_inicio ? `${diaCorto(ob.fecha_inicio)}${ob.fecha_fin_prevista ? ' → ' + diaCorto(ob.fecha_fin_prevista) : ''}` : 'Sin fechas';
+  return `<a class="fila" href="#ob/${ob.id}"><span><b>${esc(ob.titulo)}</b><small>${esc([ob.cliente, ob.municipio].filter(Boolean).join(' · '))}</small><small>${esc(f)}</small></span>
+    <span class="tag ob-${esc(ob.estado)}">${esc(EST_OB[ob.estado])}</span></a>`;
+}
+
+function vistaObras() {
+  const v = S.ovista;
+  const seg = `<div class="seg" role="group" aria-label="Vista"><button data-ov="marcha" aria-pressed="${v === 'marcha'}">En marcha</button><button data-ov="cal" aria-pressed="${v === 'cal'}">Calendario</button><button data-ov="fin" aria-pressed="${v === 'fin'}">Terminadas</button></div>`;
+  let cuerpo;
+  if (v === 'cal') {
+    const dias = []; for (let i = 0; i < 21; i++) dias.push(sumaDias(hoyDia(), i));
+    cuerpo = dias.map((d) => {
+      const it = S.dias.filter((x) => x.fecha === d);
+      if (!it.length && ![0, 6].includes(new Date(d + 'T12:00').getDay())) return `<div class="dia"><b>${esc(diaCorto(d))}</b><span class="muted">Libre</span></div>`;
+      if (!it.length) return '';
+      return `<div class="dia"><b>${esc(diaCorto(d))}</b>${it.map((x) => { const ob = S.obras.find((o) => o.id === x.obra_id); return ob ? `<a href="#ob/${ob.id}">${esc(ob.titulo)}<small>${esc((x.quien || []).join(' y ') || 'Sin asignar')}${x.nota ? ' · ' + esc(x.nota) : ''}</small></a>` : ''; }).join('')}</div>`;
+    }).join('');
+    cuerpo = `<div class="card cal">${cuerpo}</div><p class="muted">Los días se apuntan dentro de cada obra.</p>`;
+  } else {
+    const l = S.obras.filter((o) => (v === 'fin' ? ['terminada', 'cancelada'].includes(o.estado) : !['terminada', 'cancelada'].includes(o.estado)));
+    cuerpo = l.length ? `<div class="lista">${l.map(filaObra).join('')}</div>` : `<div class="vacio">${v === 'fin' ? 'Aún no hay obras terminadas.' : 'No hay obras en marcha. Se crean desde un presupuesto aceptado (Clientes → cliente → presupuesto), o a mano aquí abajo.'}</div>`;
+  }
+  return `<h2>Obras</h2>${seg}${cuerpo}<a class="btn line full" href="#ob/nueva" style="margin-top:14px">+ Obra a mano</a>`;
+}
+
+async function cargarObra(id) {
+  const [d, x, m] = await Promise.all([
+    sb.from('obra_diario').select('*').eq('obra_id', id).order('created_at', { ascending: false }),
+    sb.from('obra_extras').select('*').eq('obra_id', id).order('created_at'),
+    sb.from('obra_materiales').select('*').eq('obra_id', id).order('created_at'),
+  ]);
+  S.obx[id] = { diario: d.data || [], extras: x.data || [], materiales: m.data || [] };
+  await firmar('obras', S.obx[id].diario.flatMap((e) => e.fotos || []));
+  if (ruta() === 'ob/' + id && !editando()) pintar();
+}
+
+function vistaObra(id) {
+  const ob = S.obras.find((o) => o.id === id);
+  if (!ob) return S.cargado ? '<p><a href="#operaciones">← Obras</a></p><div class="vacio">Esta obra ya no existe.</div>' : '';
+  if (!S.obx[id]) cargarObra(id);
+  const X = S.obx[id] || { diario: [], extras: [], materiales: [] };
+  const n = numerosObra(ob);
+  const proximos = S.dias.filter((x) => x.obra_id === id && x.fecha >= hoyDia());
+  const cob = S.cobros.filter((x) => x.obra_id === id);
+  const gas = S.gastos.filter((x) => x.obra_id === id);
+  const miembros = S.miembros.map((m) => m.nombre);
+  const op = ob.oportunidad_id ? S.ops.find((o) => o.id === ob.oportunidad_id) : null;
+  const pr = ob.presupuesto_id ? S.pres.find((p) => p.id === ob.presupuesto_id) : null;
+  const msgRes = `Hola ${ob.cliente || ''}! Somos Llorenç y David, de Mans a l'Obra. Gracias por confiar en nosotros. Si estás contento con la obra, nos ayudaría muchísimo una opinión en Google: busca «Mans a l'Obra» en Google Maps y pulsa «Escribir una reseña». ¡Gracias!`;
+  return `<p><a href="#operaciones">← Obras</a></p>
+  <article class="card">
+    <div class="meta"><span class="tag ob-${esc(ob.estado)}">${esc(EST_OB[ob.estado])}</span><span>${esc(ob.municipio || '')}</span>${pr ? `<span>· <a href="#pr/${pr.id}">${esc(pr.numero)}</a></span>` : ''}${op ? `<span>· <a href="#op/${op.id}">cliente</a></span>` : ''}</div>
+    <h4>${esc(ob.titulo)}</h4>
+    <p class="muted">${esc(ob.cliente || '')}${ob.direccion ? ' · ' + esc(ob.direccion) : ''}</p>
+    <div class="links">${ob.telefono ? `<a href="tel:${digitos(ob.telefono)}">📞 Llamar</a><a href="${waLink(ob.telefono)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${ob.direccion ? `<a href="https://maps.google.com/?q=${encodeURIComponent(ob.direccion + ', ' + (ob.municipio || ''))}" target="_blank" rel="noopener">📍 Cómo llegar</a>` : ''}</div>
+    ${ob.descripcion ? `<div class="comentario">${esc(ob.descripcion)}</div>` : ''}
+    <div class="seg g2" role="group" aria-label="Estado" style="margin-top:12px">${['planificada', 'en_curso', 'pausada', 'terminada'].map((e) => `<button data-obest="${e}" data-id="${ob.id}" aria-pressed="${ob.estado === e}">${EST_OB[e]}</button>`).join('')}</div>
+    <div class="kpis"><div><small>Total previsto</small><b>${eur2(n.previsto)}</b></div><div><small>Cobrado</small><b>${eur2(n.cobrado)}</b></div><div><small>Pendiente</small><b>${eur2(n.pendiente)}</b></div><div><small>Margen (sin IVA)</small><b>${eur2(n.margen)}</b></div></div>
+  </article>
+
+  <h3>Fechas y días de trabajo</h3>
+  <form id="f-obfechas" class="card form" data-id="${ob.id}">
+    <div class="dos"><div><label for="ob-ini">Inicio</label><input type="date" id="ob-ini" value="${esc(ob.fecha_inicio || '')}"></div><div><label for="ob-fin">Entrega prevista</label><input type="date" id="ob-fin" value="${esc(ob.fecha_fin_prevista || '')}"></div></div>
+    <button class="btn line full" type="submit">Guardar fechas</button></form>
+  ${proximos.length ? `<div class="lista">${proximos.map((x) => `<div class="fila"><span><b>${esc(diaCorto(x.fecha))}</b><small>${esc((x.quien || []).join(' y ') || 'Sin asignar')}${x.nota ? ' · ' + esc(x.nota) : ''}</small></span><button class="mini" data-deldia="${x.id}" aria-label="Quitar día">✕</button></div>`).join('')}</div>` : ''}
+  <form id="f-dia" class="card form" data-id="${ob.id}"><label for="dia-f">Añadir día de trabajo</label>
+    <input type="date" id="dia-f" required value="${esc(hoyDia())}">
+    <div class="seg">${miembros.map((m) => `<label><input type="checkbox" name="quien" value="${esc(m)}" checked><span>${esc(m)}</span></label>`).join('')}</div>
+    <input type="text" id="dia-n" placeholder="Qué toca (opcional): derribo, alicatado…">
+    <button class="btn line full" type="submit">Añadir día</button></form>
+
+  <h3>Diario de obra y fotos</h3>
+  <form id="f-diario" class="card form" data-id="${ob.id}">
+    <div class="seg" role="radiogroup">${Object.keys(TIPO_D).map((k, i) => `<label><input type="radio" name="tipo" value="${k}" ${i === 0 ? 'checked' : ''}><span>${TIPO_D[k]}</span></label>`).join('')}</div>
+    <textarea id="dia-txt" placeholder="Qué se ha hecho hoy, qué falta, cualquier cosa a recordar"></textarea>
+    <label class="btn line full fotobtn">📷 Añadir fotos<input type="file" id="dia-fotos" accept="image/*" multiple hidden></label>
+    <p class="muted" id="dia-nf" style="margin:0;font-size:14px"></p>
+    <button class="btn terra full" type="submit">Guardar en el diario</button>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Las fotos de «Antes» y «Después» las usa el agente de redes (siempre con vuestro OK).</p></form>
+  ${X.diario.length ? `<div class="card">${X.diario.map((e) => `<div class="aviso"><span class="dot operaciones"></span><span><b>${esc(TIPO_D[e.tipo] || e.tipo)}</b>${e.texto ? esc(e.texto) + '<br>' : ''}${(e.fotos || []).length ? `<span class="galeria">${e.fotos.map((p) => urlFoto['obras:' + p] ? `<a href="${esc(urlFoto['obras:' + p])}" target="_blank" rel="noopener"><img src="${esc(urlFoto['obras:' + p])}" alt="Foto de la obra" loading="lazy"></a>` : '').join('')}</span>` : ''}<small>${esc(e.autor || '')} · ${esc(fecha(e.created_at))}</small></span></div>`).join('')}</div>` : ''}
+
+  <h3>Extras (nada sin el sí del cliente)</h3>
+  ${X.extras.length ? `<div class="lista">${X.extras.map((x) => `<div class="fila"><span><b>${esc(x.descripcion)}</b><small>${eur2(x.importe)} sin IVA · ${x.aprobado ? 'Aprobado' + (x.como_aprobo ? ' (' + esc(x.como_aprobo) + ')' : '') : 'Falta el sí del cliente'}</small></span>${x.aprobado ? '<span class="tag ob-terminada">Sí</span>' : `<button class="mini ok" data-apx="${x.id}" data-ob="${ob.id}">Ha dicho sí</button>`}</div>`).join('')}</div>` : ''}
+  <form id="f-extra" class="card form" data-id="${ob.id}"><label for="ex-d">Nuevo extra</label>
+    <input type="text" id="ex-d" required placeholder="Ej.: cambiar la bajante, que estaba rota">
+    <div class="dos"><input type="number" id="ex-i" inputmode="decimal" min="0" step="1" placeholder="Importe sin IVA"><input type="text" id="ex-c" placeholder="Cómo dijo sí (WhatsApp…)"></div>
+    <label class="okline"><input type="checkbox" id="ex-a"> El cliente ya ha dicho que sí</label>
+    <button class="btn line full" type="submit">Añadir extra</button></form>
+
+  <h3>Materiales</h3>
+  ${X.materiales.length ? `<div class="lista">${X.materiales.map((x) => `<div class="fila"><span><b>${esc(x.descripcion)}</b><small>${esc([x.cantidad, x.proveedor].filter(Boolean).join(' · '))}</small></span><button class="mini mat-${esc(x.estado)}" data-mat="${x.id}" data-ob="${ob.id}" data-est="${esc(x.estado)}">${{ pendiente: 'Por pedir', pedido: 'Pedido', recibido: 'Recibido' }[x.estado]}</button></div>`).join('')}</div>` : ''}
+  <form id="f-mat" class="card form" data-id="${ob.id}"><label for="ma-d">Añadir material</label>
+    <input type="text" id="ma-d" required placeholder="Ej.: plato de ducha 80×120 blanco">
+    <div class="dos"><input type="text" id="ma-c" placeholder="Cantidad"><input type="text" id="ma-p" placeholder="Dónde (tienda)"></div>
+    <button class="btn line full" type="submit">Añadir</button></form>
+
+  <h3>Cobros</h3>
+  ${cob.length ? `<div class="lista">${cob.map((x) => `<div class="fila"><span><b>${esc(x.concepto)}</b><small>${eur2(x.importe)} con IVA${x.cobrado_at ? ' · cobrado el ' + esc(diaCorto(x.cobrado_at)) : x.vence ? ' · vence ' + esc(diaCorto(x.vence)) : ''}</small></span>${x.cobrado_at ? '<span class="tag ob-terminada">Cobrado</span>' : `<button class="mini ok" data-cobrar="${x.id}">Cobrado</button>`}</div>`).join('')}</div>` : '<div class="vacio">Sin cobros previstos.</div>'}
+  <form id="f-cobro" class="card form" data-id="${ob.id}"><label for="co-c">Añadir cobro</label>
+    <div class="dos"><input type="text" id="co-c" required placeholder="Concepto (extras, a cuenta…)"><input type="number" id="co-i" required inputmode="decimal" min="0" step="0.01" placeholder="Importe con IVA"></div>
+    <button class="btn line full" type="submit">Añadir cobro</button></form>
+
+  <h3>Gastos de esta obra</h3>
+  ${gas.length ? `<div class="lista">${gas.map(filaGasto).join('')}</div>` : '<div class="vacio">Sin gastos apuntados.</div>'}
+  <a class="btn line full" href="#gasto/nuevo/${ob.id}">+ Apuntar gasto (con foto del tique)</a>
+
+  <h3>Entrega</h3>
+  <div class="card">${(ob.entrega || []).map((x, i) => `<label class="okline"><input type="checkbox" data-ent="${i}" data-ob="${ob.id}" ${x.ok ? 'checked' : ''}> ${esc(x.t)}</label>`).join('')}
+    ${ob.telefono ? `<a class="btn line full" style="margin-top:10px" href="${waLink(ob.telefono)}?text=${encodeURIComponent(msgRes)}" target="_blank" rel="noopener" data-resena="${ob.id}">⭐ Pedir reseña por WhatsApp</a>` : ''}</div>
+  <details class="card" style="margin-top:16px"><summary><b>Editar datos de la obra</b></summary>${formObra(ob)}</details>`;
+}
+
+function formObra(ob = {}) {
+  return `<form id="f-obra" class="form" data-id="${ob.id || ''}">
+    <label for="ob-t">Obra</label><input type="text" id="ob-t" required value="${esc(ob.titulo || '')}" placeholder="Ej.: Baño completo">
+    <label for="ob-cl">Cliente</label><input type="text" id="ob-cl" value="${esc(ob.cliente || '')}">
+    <label for="ob-tel">Teléfono</label><input type="text" id="ob-tel" inputmode="tel" value="${esc(ob.telefono || '')}">
+    <label for="ob-dir">Dirección</label><input type="text" id="ob-dir" value="${esc(ob.direccion || '')}">
+    <label for="ob-mu">Municipio</label><input type="text" id="ob-mu" value="${esc(ob.municipio || '')}">
+    <label for="ob-de">Qué se hace</label><textarea id="ob-de">${esc(ob.descripcion || '')}</textarea>
+    <div class="dos"><div><label for="ob-imp">Importe sin IVA</label><input type="number" id="ob-imp" inputmode="decimal" min="0" step="0.01" value="${esc(ob.importe ?? '')}"></div>
+    <div><label for="ob-iva">IVA</label><select id="ob-iva">${[10, 21].map((v) => `<option value="${v}" ${Number(ob.iva_pct ?? 21) === v ? 'selected' : ''}>${v} %</option>`).join('')}</select></div></div>
+    <label for="ob-resp">Lo lleva</label><select id="ob-resp"><option value="">Nadie</option>${S.miembros.map((m) => `<option ${ob.responsable === m.nombre ? 'selected' : ''}>${esc(m.nombre)}</option>`).join('')}</select>
+    <button class="btn terra full" type="submit">${ob.id ? 'Guardar' : 'Crear obra'}</button></form>`;
+}
+
+// ---------------------------------------------------------------- Pressupostos
+function filaPres(pr) {
+  return `<a class="fila" href="#pr/${pr.id}"><span><b>${esc(pr.numero)} · ${esc(pr.titulo)}</b><small>${esc(pr.cliente)} · ${eur2(totalDe(pr))} con IVA</small></span><span class="tag pr-${esc(pr.estado)}">${esc(EST_PR[pr.estado])}</span></a>`;
+}
+
+function vistaPres(id, opId) {
+  let pr = id ? S.pres.find((p) => p.id === id) : null;
+  if (id && !pr) return S.cargado ? '<p><a href="#administracion">← Admin</a></p><div class="vacio">Este presupuesto ya no existe.</div>' : '';
+  if (!pr) {
+    const op = S.ops.find((o) => o.id === opId) || {};
+    const precio = op.precio_min ? Math.round((Number(op.precio_min) + Number(op.precio_max)) / 2) : 0;
+    pr = { cliente: op.nombre || '', telefono: op.telefono || '', email: op.email || '', direccion: op.direccion || '', municipio: op.municipio || '',
+      titulo: op.servicio || '', partidas: [{ concepto: op.resumen || op.servicio || '', cantidad: 1, unidad: 'ud', precio }], iva_pct: 21,
+      plazo: '', notas: 'Precio para los trabajos descritos. Si en la obra aparece algo que no se podía ver antes, te lo enseñamos y te decimos el precio antes de hacer nada: ningún extra sin tu sí.', validez_dias: 30, oportunidad_id: op.id || null, estado: 'borrador' };
+    pr.pagos = planPagos(totalDe(pr));
+  }
+  const S_ = pr;
+  const filas = (S_.partidas || []).map((x, i) => `<div class="partida" data-i="${i}">
+      <input type="text" class="pa-c" value="${esc(x.concepto)}" placeholder="Concepto" aria-label="Concepto">
+      <div class="tres"><input type="number" class="pa-q" value="${esc(x.cantidad)}" step="0.01" aria-label="Cantidad"><input type="text" class="pa-u" value="${esc(x.unidad || 'ud')}" aria-label="Unidad"><input type="number" class="pa-p" value="${esc(x.precio)}" step="0.01" aria-label="Precio unidad sin IVA"></div>
+      <button type="button" class="mini" data-delpa="${i}" aria-label="Quitar partida">✕</button></div>`).join('');
+  const pagos = (S_.pagos || []).map((x, i) => `<div class="dos pago" data-i="${i}"><input type="text" class="pg-c" value="${esc(x.concepto)}" aria-label="Cuándo"><input type="number" class="pg-p" value="${esc(x.pct)}" min="0" max="100" aria-label="Porcentaje"></div>`).join('');
+  const bloqueado = S_.estado === 'aceptado';
+  setTimeout(totalesPres, 0);
+  return `<p><a href="${S_.oportunidad_id ? '#op/' + S_.oportunidad_id : '#administracion'}">← Volver</a></p>
+  <h2>${S_.numero ? esc(S_.numero) : 'Nuevo presupuesto'}</h2>
+  ${S_.id ? `<div class="meta" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><span class="tag pr-${esc(S_.estado)}">${esc(EST_PR[S_.estado])}</span>${S_.aceptado_at ? `<span>Aceptado por ${esc(S_.aceptado_nombre || 'el cliente')} · ${esc(fecha(S_.aceptado_at))}</span>` : ''}</div>` : ''}
+  ${bloqueado ? '<div class="banner"><p>Este presupuesto ya está aceptado: no se cambia. Si hay algo más, va como extra dentro de la obra.</p></div>' : ''}
+  <form id="f-pres" class="card form" data-id="${S_.id || ''}" data-op="${S_.oportunidad_id || ''}">
+    <fieldset ${bloqueado ? 'disabled' : ''} style="border:0;padding:0;margin:0">
+    <label for="pr-cl">Cliente</label><input type="text" id="pr-cl" required value="${esc(S_.cliente)}">
+    <div class="dos"><div><label for="pr-tel">Teléfono</label><input type="text" id="pr-tel" inputmode="tel" value="${esc(S_.telefono || '')}"></div><div><label for="pr-mail">Email</label><input type="email" id="pr-mail" value="${esc(S_.email || '')}"></div></div>
+    <div class="dos"><div><label for="pr-dir">Dirección</label><input type="text" id="pr-dir" value="${esc(S_.direccion || '')}"></div><div><label for="pr-mu">Municipio</label><input type="text" id="pr-mu" value="${esc(S_.municipio || '')}"></div></div>
+    <label for="pr-t">Título</label><input type="text" id="pr-t" required value="${esc(S_.titulo)}" placeholder="Ej.: Reforma del baño">
+    <label>Partidas (precio por unidad, sin IVA)</label>
+    <div class="cab3"><span>Cantidad</span><span>Unidad</span><span>Precio</span></div>
+    <div id="partidas">${filas}</div>
+    <button type="button" class="btn line full" id="b-addpa">+ Añadir partida</button>
+    <div class="dos"><div><label for="pr-iva">IVA</label><select id="pr-iva">${[10, 21].map((v) => `<option value="${v}" ${Number(S_.iva_pct) === v ? 'selected' : ''}>${v} %</option>`).join('')}</select></div><div><label for="pr-val">Válido (días)</label><input type="number" id="pr-val" value="${esc(S_.validez_dias)}" min="1"></div></div>
+    <div class="totales" id="pr-tot"></div>
+    <label for="pr-pl">Plazo</label><input type="text" id="pr-pl" value="${esc(S_.plazo || '')}" placeholder="Ej.: empezamos la semana del 12 de enero; 4 días de trabajo">
+    <label>Forma de pago (% del total con IVA)</label><div id="pagos">${pagos}</div>
+    <button type="button" class="btn line full" id="b-plan">Poner la forma de pago recomendada</button>
+    <label for="pr-no">Notas para el cliente</label><textarea id="pr-no">${esc(S_.notas || '')}</textarea>
+    </fieldset>
+    ${bloqueado ? '' : '<button class="btn terra full" type="submit">Guardar</button>'}
+  </form>
+  ${S_.id ? `<div class="card" style="display:grid;gap:10px">
+    ${S_.estado !== 'aceptado' ? `<button class="btn ok full" data-enviarpr="${S_.id}">💬 Enviar al cliente por WhatsApp</button>` : ''}
+    <a class="btn line full" href="${esc(enlacePres(S_))}" target="_blank" rel="noopener">Ver como lo ve el cliente (y PDF)</a>
+    ${S_.estado === 'aceptado' && !S_.obra_id ? `<button class="btn terra full" data-crearobra="${S_.id}">Crear la obra</button>` : ''}
+    ${S_.obra_id ? `<a class="btn line full" href="#ob/${S_.obra_id}">Ir a la obra</a>` : ''}
+    ${S_.estado === 'enviado' ? `<button class="btn line full" data-aceptarpr="${S_.id}">El cliente lo ha aceptado (por teléfono o en persona)</button><button class="btn no full" data-rechazarpr="${S_.id}">No lo ha aceptado</button>` : ''}
+  </div>` : ''}`;
+}
+
+function leerPres(form) {
+  const v = (k) => form.querySelector('#' + k).value.trim();
+  const partidas = [...form.querySelectorAll('.partida')].map((d) => ({ concepto: d.querySelector('.pa-c').value.trim(), cantidad: Number(d.querySelector('.pa-q').value || 0), unidad: d.querySelector('.pa-u').value.trim() || 'ud', precio: Number(d.querySelector('.pa-p').value || 0) })).filter((x) => x.concepto);
+  const pagos = [...form.querySelectorAll('.pago')].map((d) => ({ concepto: d.querySelector('.pg-c').value.trim(), pct: Number(d.querySelector('.pg-p').value || 0) })).filter((x) => x.concepto && x.pct);
+  return { cliente: v('pr-cl'), telefono: v('pr-tel') || null, email: v('pr-mail') || null, direccion: v('pr-dir') || null, municipio: v('pr-mu') || null,
+    titulo: v('pr-t'), partidas, iva_pct: Number(v('pr-iva')), validez_dias: Number(v('pr-val') || 30), plazo: v('pr-pl') || null, pagos, notas: v('pr-no') || null };
+}
+function totalesPres() {
+  const f = document.getElementById('f-pres'); if (!f) return;
+  const p = leerPres(f), base = baseDe(p), tot = totalDe(p), suma = p.pagos.reduce((s, x) => s + x.pct, 0);
+  document.getElementById('pr-tot').innerHTML = `<div><span>Base</span><b>${eur2(base)}</b></div><div><span>IVA ${p.iva_pct} %</span><b>${eur2(tot - base)}</b></div><div class="t"><span>Total</span><b>${eur2(tot)}</b></div>${suma !== 100 && p.pagos.length ? `<p class="err">Los pagos suman ${suma} %, deberían sumar 100 %.</p>` : ''}`;
+}
+
+async function guardarPres(form, { silencio = false } = {}) {
+  const id = form.dataset.id ? Number(form.dataset.id) : null;
+  const fila = leerPres(form);
+  if (!fila.partidas.length) { toast('Añade al menos una partida'); return null; }
+  if (fila.pagos.length && fila.pagos.reduce((s, x) => s + x.pct, 0) !== 100) { toast('Los pagos tienen que sumar 100 %'); return null; }
+  if (!id && form.dataset.op) fila.oportunidad_id = Number(form.dataset.op);
+  const r = id ? await sb.from('presupuestos').update(fila).eq('id', id).select().single() : await sb.from('presupuestos').insert(fila).select().single();
+  if (r.error) { toast('Error: ' + r.error.message); return null; }
+  if (!silencio) toast('Guardado');
+  await cargar(); if (!id) location.hash = 'pr/' + r.data.id; pintar();
+  return r.data;
+}
+
+async function enviarPres(id) {
+  const f = document.getElementById('f-pres');
+  const pr = f ? await guardarPres(f, { silencio: true }) : S.pres.find((p) => p.id === id);
+  if (!pr) return;
+  const { error } = await sb.from('presupuestos').update({ estado: 'enviado', enviado_at: new Date().toISOString() }).eq('id', id);
+  if (error) return toast('Error: ' + error.message);
+  if (pr.oportunidad_id) await sb.from('oportunidades').update({ estado: 'presupuesto', importe_presupuesto: baseDe(pr), proximo_paso: 'Llamar para ver si acepta el presupuesto', proximo_fecha: sumaDias(hoyDia(), 5) }).eq('id', pr.oportunidad_id);
+  const txt = `Hola ${pr.cliente.split(' ')[0]}! Te pasamos el presupuesto de ${pr.titulo}: ${enlacePres(pr)}\nAhí lo puedes ver, guardar en PDF y aceptarlo con un clic. Cualquier duda, nos dices. Llorenç y David · Mans a l'Obra`;
+  window.open(pr.telefono ? `${waLink(pr.telefono)}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+  await cargar(); pintar();
+}
+
+// ---------------------------------------------------------------- Despeses
+function filaGasto(g) {
+  const ob = g.obra_id ? S.obras.find((o) => o.id === g.obra_id) : null;
+  return `<div class="fila"><span><b>${esc(g.proveedor || g.concepto || 'Gasto')}</b><small>${esc([diaCorto(g.fecha), CAT_G[g.categoria], ob ? ob.titulo : 'Sin obra', g.origen === 'correo' ? 'del correo' : ''].filter(Boolean).join(' · '))}</small>${g.concepto && g.proveedor ? `<small>${esc(g.concepto)}</small>` : ''}</span>
+    <span class="dcha"><b>${eur2(g.total ?? g.base)}</b>${g.foto ? `<button class="mini" data-vertiq="${esc(g.foto)}">Tique</button>` : ''}${g.enlace ? `<a class="mini" href="${esc(g.enlace)}" target="_blank" rel="noopener">PDF</a>` : ''}</span></div>`;
+}
+function vistaGasto(obraId) {
+  return `<p><a href="${obraId ? '#ob/' + obraId : '#administracion'}">← Volver</a></p><h2>Apuntar gasto</h2>
+  <form id="f-gasto" class="card form">
+    <label class="btn line full fotobtn">📷 Foto del tique o factura<input type="file" id="ga-f" accept="image/*" capture="environment" hidden></label>
+    <p class="muted" id="ga-nf" style="margin:0;font-size:14px"></p>
+    <div class="dos"><div><label for="ga-fe">Fecha</label><input type="date" id="ga-fe" value="${esc(hoyDia())}"></div><div><label for="ga-t">Total pagado (con IVA)</label><input type="number" id="ga-t" required inputmode="decimal" step="0.01" min="0"></div></div>
+    <label for="ga-p">Dónde (tienda o proveedor)</label><input type="text" id="ga-p" placeholder="Leroy Merlin, Bricomart…">
+    <label for="ga-c">Qué es</label><input type="text" id="ga-c" placeholder="Azulejo, cola, tornillería…">
+    <div class="dos"><div><label for="ga-cat">Tipo</label><select id="ga-cat">${Object.keys(CAT_G).map((k) => `<option value="${k}">${CAT_G[k]}</option>`).join('')}</select></div>
+    <div><label for="ga-o">Obra</label><select id="ga-o"><option value="">Sin obra</option>${S.obras.filter((o) => o.estado !== 'cancelada').map((o) => `<option value="${o.id}" ${o.id === obraId ? 'selected' : ''}>${esc(o.titulo)} · ${esc(o.cliente || '')}</option>`).join('')}</select></div></div>
+    <button class="btn terra full" type="submit">Guardar gasto</button></form>`;
+}
+async function guardarGasto(form) {
+  const v = (k) => form.querySelector('#' + k).value.trim();
+  const b = form.querySelector('button[type=submit]'); b.disabled = true;
+  try {
+    const f = form.querySelector('#ga-f').files;
+    const fotos = f && f.length ? await subirFotos('tiquets', v('ga-fe').slice(0, 7), f) : [];
+    const total = Number(v('ga-t'));
+    const { error } = await sb.from('gastos').insert({ fecha: v('ga-fe'), total, proveedor: v('ga-p') || null, concepto: v('ga-c') || null, categoria: v('ga-cat'), obra_id: v('ga-o') ? Number(v('ga-o')) : null, foto: fotos[0] || null });
+    if (error) throw error;
+    toast('Gasto guardado'); await cargar(); location.hash = v('ga-o') ? 'ob/' + v('ga-o') : 'administracion';
+  } catch (e) { toast('Error: ' + e.message); } finally { b.disabled = false; }
+}
+
+// ---------------------------------------------------------------- Admin
+function vistaAdmin() {
+  const v = S.avista;
+  const seg = `<div class="seg g2" role="group" aria-label="Vista"><button data-av="pres" aria-pressed="${v === 'pres'}">Presupuestos</button><button data-av="cob" aria-pressed="${v === 'cob'}">Cobros</button><button data-av="gas" aria-pressed="${v === 'gas'}">Gastos</button><button data-av="num" aria-pressed="${v === 'num'}">Números</button></div>`;
+  let c = '';
+  if (v === 'pres') {
+    c = S.pres.length ? `<div class="lista">${S.pres.map(filaPres).join('')}</div>` : '<div class="vacio">Aún no hay presupuestos. Se hacen desde la ficha de un cliente (Clientes → cliente → Hacer presupuesto) o aquí.</div>';
+    c += `<a class="btn line full" href="#pr/nuevo" style="margin-top:14px">+ Presupuesto nuevo</a>`;
+  } else if (v === 'cob') {
+    const pend = S.cobros.filter((x) => !x.cobrado_at).sort((a, b) => (a.vence || '9999').localeCompare(b.vence || '9999'));
+    const fila = (x) => { const ob = S.obras.find((o) => o.id === x.obra_id) || {}; const tarde = x.vence && x.vence < hoyDia();
+      return `<div class="fila"><span><b>${esc(ob.cliente || ob.titulo || '')} · ${esc(x.concepto)}</b><small class="${tarde ? 'tarde' : ''}">${eur2(x.importe)}${x.vence ? ' · vence ' + esc(diaCorto(x.vence)) : ''}</small></span><button class="mini ok" data-cobrar="${x.id}">Cobrado</button></div>`; };
+    c = `<p class="muted">Pendiente de cobrar: <b>${eur2(pend.reduce((s, x) => s + Number(x.importe), 0))}</b></p>` + (pend.length ? `<div class="lista">${pend.map(fila).join('')}</div>` : '<div class="vacio">Todo cobrado 👌</div>');
+  } else if (v === 'gas') {
+    c = `<a class="btn terra full" href="#gasto/nuevo" style="margin-bottom:12px">+ Apuntar gasto con foto</a>` + (S.gastos.length ? `<div class="lista">${S.gastos.slice(0, 200).map(filaGasto).join('')}</div>` : '<div class="vacio">Sin gastos todavía. Las facturas que lleguen al correo se apuntan solas.</div>');
+  } else {
+    const meses = {}; const m = (d) => (d || '').slice(0, 7);
+    S.cobros.filter((x) => x.cobrado_at).forEach((x) => { (meses[m(x.cobrado_at)] ||= { cob: 0, gas: 0 }).cob += Number(x.importe); });
+    S.gastos.forEach((x) => { (meses[m(x.fecha)] ||= { cob: 0, gas: 0 }).gas += Number(x.total ?? x.base ?? 0); });
+    const ks = Object.keys(meses).sort().reverse().slice(0, 12);
+    const nomM = (k) => new Date(k + '-15').toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+    const tabla = ks.length ? `<table class="tabla"><thead><tr><th>Mes</th><th>Cobrado</th><th>Gastos</th><th>Queda</th></tr></thead><tbody>${ks.map((k) => `<tr><td>${esc(nomM(k))}</td><td>${eur2(meses[k].cob)}</td><td>${eur2(meses[k].gas)}</td><td><b>${eur2(meses[k].cob - meses[k].gas)}</b></td></tr>`).join('')}</tbody></table>` : '<div class="vacio">Aún no hay movimientos.</div>';
+    const obrasM = S.obras.filter((o) => o.estado !== 'cancelada').map((o) => ({ o, n: numerosObra(o) }));
+    const comis = S.obras.filter((o) => o.estado === 'terminada' && !o.comision_pagada).map((o) => { const op = S.ops.find((x) => x.id === o.oportunidad_id); const ct = op && op.contacto_id ? S.contactos.find((c) => c.id === op.contacto_id) : null; return ct && ct.comision_pct ? { o, ct, imp: r2(Number(o.importe || 0) * ct.comision_pct / 100) } : null; }).filter(Boolean);
+    c = `<h3>Por mes (con IVA)</h3>${tabla}
+      <h3>Margen por obra (sin IVA)</h3>${obrasM.length ? `<div class="lista">${obrasM.map(({ o, n }) => `<a class="fila" href="#ob/${o.id}"><span><b>${esc(o.titulo)}</b><small>${esc(o.cliente || '')} · gastos ${eur2(n.gastos)}</small></span><b>${eur2(n.margen)}</b></a>`).join('')}</div>` : '<div class="vacio">Sin obras todavía.</div>'}
+      <h3>Comisiones por pagar</h3>${comis.length ? `<div class="lista">${comis.map((x) => `<div class="fila"><span><b>${esc(x.ct.nombre)}</b><small>${esc(x.o.titulo)} · ${x.ct.comision_pct} %</small></span><button class="mini ok" data-compag="${x.o.id}">Pagada ${eur2(x.imp)}</button></div>`).join('')}</div>` : '<p class="muted">Ninguna. Se calculan al terminar una obra que os pasó un colaborador con comisión (se pone en su ficha).</p>'}
+      <p class="muted" style="font-size:13px">Las facturas oficiales se hacen con un programa de facturación homologado cuando tengáis NIF; esto es vuestro control del día a día.</p>`;
+  }
+  return `<h2>Administración</h2>${seg}${c}`;
+}
+
 function ruta() { return (location.hash || '#inicio').slice(1); }
 
 function pintar() {
   const r = ruta();
-  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : r;
+  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : r.startsWith('ob/') ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r;
   let cuerpo;
   if (r.startsWith('p/')) cuerpo = vistaPropuesta(r.slice(2));
   else if (r === 'ct/nuevo') cuerpo = vistaNuevoCt();
+  else if (r === 'operaciones') cuerpo = vistaObras();
+  else if (r === 'administracion') cuerpo = vistaAdmin();
+  else if (r === 'ob/nueva') cuerpo = `<p><a href="#operaciones">← Obras</a></p><h2>Obra nueva</h2><div class="card">${formObra()}</div>`;
+  else if (r.startsWith('ob/')) cuerpo = vistaObra(Number(r.slice(3)));
+  else if (r === 'pr/nuevo') cuerpo = vistaPres(null, null);
+  else if (r.startsWith('pr/nuevo/')) cuerpo = vistaPres(null, Number(r.slice(9)));
+  else if (r.startsWith('pr/')) cuerpo = vistaPres(Number(r.slice(3)));
+  else if (r.startsWith('gasto/nuevo')) cuerpo = vistaGasto(r.split('/')[2] ? Number(r.split('/')[2]) : null);
   else if (r === 'op/nuevo') cuerpo = `<p><a href="#clientes">← Clientes</a></p><h2>Nuevo cliente</h2><p class="muted">Alguien que os ha llamado, escrito por WhatsApp o que os han recomendado.</p><div class="card">${formOp()}</div>`;
   else if (r.startsWith('op/')) cuerpo = vistaOp(Number(r.slice(3)));
   else if (r.startsWith('ct/')) cuerpo = vistaContacto(Number(r.slice(3)));
   else if (r === 'clientes') cuerpo = vistaClientes();
   else if (r === 'marketing') cuerpo = vistaMarketing();
-  else if (['operaciones', 'administracion'].includes(r)) cuerpo = vistaArea(r);
   else if (r === 'ajustes') cuerpo = vistaAjustes();
   else cuerpo = vistaInicio();
   const n = (a) => { const k = pendientes(a).length + (a === 'clientes' ? S.ops.filter((o) => o.estado === 'nuevo').length : 0); return k ? `<span class="n">${k}</span>` : ''; };
@@ -626,6 +1019,22 @@ $root.addEventListener('click', (e) => {
   if (b.dataset.est !== undefined) { S.cf.estado = b.dataset.est; return pintar(); }
   if (b.dataset.of !== undefined) { S.of = b.dataset.of; return pintar(); }
   if (b.dataset.cv) { S.cvista = b.dataset.cv; return pintar(); }
+  if (b.dataset.ov) { S.ovista = b.dataset.ov; return pintar(); }
+  if (b.dataset.av) { S.avista = b.dataset.av; return pintar(); }
+  if (b.dataset.obest) return accion(() => sb.from('obras').update({ estado: b.dataset.obest, ...(b.dataset.obest === 'terminada' ? { fecha_fin_real: hoyISO() } : {}) }).eq('id', b.dataset.id), 'Estado cambiado');
+  if (b.dataset.deldia) return accion(() => sb.from('obra_dias').delete().eq('id', b.dataset.deldia), 'Día quitado');
+  if (b.dataset.apx) return accion(() => sb.from('obra_extras').update({ aprobado: true, aprobado_at: new Date().toISOString() }).eq('id', b.dataset.apx), 'Extra aprobado', Number(b.dataset.ob));
+  if (b.dataset.mat) { const sig = { pendiente: 'pedido', pedido: 'recibido', recibido: 'pendiente' }[b.dataset.est]; return accion(() => sb.from('obra_materiales').update({ estado: sig }).eq('id', b.dataset.mat), null, Number(b.dataset.ob)); }
+  if (b.dataset.cobrar) return accion(() => sb.from('cobros').update({ cobrado_at: hoyISO() }).eq('id', b.dataset.cobrar), 'Cobro apuntado');
+  if (b.dataset.compag) return accion(() => sb.from('obras').update({ comision_pagada: true }).eq('id', b.dataset.compag), 'Comisión pagada');
+  if (b.dataset.delpa !== undefined) { b.closest('.partida').remove(); return totalesPres(); }
+  if (b.id === 'b-addpa') { const d = document.createElement('div'); d.className = 'partida'; d.innerHTML = `<input type="text" class="pa-c" placeholder="Concepto" aria-label="Concepto"><div class="tres"><input type="number" class="pa-q" value="1" step="0.01" aria-label="Cantidad"><input type="text" class="pa-u" value="ud" aria-label="Unidad"><input type="number" class="pa-p" value="0" step="0.01" aria-label="Precio unidad sin IVA"></div><button type="button" class="mini" data-delpa aria-label="Quitar partida">✕</button>`; document.getElementById('partidas').appendChild(d); d.querySelector('input').focus(); return; }
+  if (b.id === 'b-plan') { const f = document.getElementById('f-pres'); const plan = planPagos(totalDe(leerPres(f))); document.getElementById('pagos').innerHTML = plan.map((x, i) => `<div class="dos pago" data-i="${i}"><input type="text" class="pg-c" value="${esc(x.concepto)}" aria-label="Cuándo"><input type="number" class="pg-p" value="${x.pct}" min="0" max="100" aria-label="Porcentaje"></div>`).join(''); return totalesPres(); }
+  if (b.dataset.enviarpr) return enviarPres(Number(b.dataset.enviarpr));
+  if (b.dataset.aceptarpr) return accion(async () => { const r = await sb.from('presupuestos').update({ estado: 'aceptado', aceptado_at: new Date().toISOString(), aceptado_nombre: 'Aceptado de palabra' }).eq('id', b.dataset.aceptarpr); const pr = S.pres.find((p) => p.id === Number(b.dataset.aceptarpr)); if (pr && pr.oportunidad_id) await sb.from('oportunidades').update({ estado: 'aceptado' }).eq('id', pr.oportunidad_id); return r; }, 'Aceptado');
+  if (b.dataset.rechazarpr) return accion(() => sb.from('presupuestos').update({ estado: 'rechazado' }).eq('id', b.dataset.rechazarpr), 'Marcado como no aceptado');
+  if (b.dataset.crearobra) return (async () => { const { data, error } = await sb.rpc('crear_obra_desde_presupuesto', { p_id: Number(b.dataset.crearobra) }); if (error) return toast('Error: ' + error.message); toast('Obra creada'); await cargar(); location.hash = 'ob/' + data; })();
+  if (b.dataset.vertiq) return (async () => { await firmar('tiquets', [b.dataset.vertiq]); window.open(urlFoto['tiquets:' + b.dataset.vertiq], '_blank'); })();
   if (b.id === 'b-push' || b.id === 'b-push2') return activarPush();
   if (b.id === 'b-prueba') return prueba();
   if (b.id === 'b-aj') { location.hash = 'ajustes'; return; }
@@ -637,14 +1046,28 @@ $root.addEventListener('submit', (e) => {
   if (e.target.id === 'f-ct') { e.preventDefault(); guardarCt(e.target); }
   if (e.target.id === 'f-opev') { e.preventDefault(); guardarOpEv(e.target); }
   if (e.target.id === 'f-op') { e.preventDefault(); guardarOp(e.target); }
+  if (e.target.id === 'f-pres') { e.preventDefault(); guardarPres(e.target); }
+  if (e.target.id === 'f-gasto') { e.preventDefault(); guardarGasto(e.target); }
+  if (e.target.id === 'f-obra') { e.preventDefault(); guardarObra(e.target); }
+  if (e.target.id === 'f-obfechas') { e.preventDefault(); const f = e.target; accion(() => sb.from('obras').update({ fecha_inicio: f.querySelector('#ob-ini').value || null, fecha_fin_prevista: f.querySelector('#ob-fin').value || null }).eq('id', f.dataset.id), 'Fechas guardadas'); }
+  if (e.target.id === 'f-dia') { e.preventDefault(); const f = e.target; accion(() => sb.from('obra_dias').insert({ obra_id: Number(f.dataset.id), fecha: f.querySelector('#dia-f').value, quien: [...f.querySelectorAll('input[name=quien]:checked')].map((x) => x.value), nota: f.querySelector('#dia-n').value.trim() || null }), 'Día añadido'); }
+  if (e.target.id === 'f-diario') { e.preventDefault(); guardarDiario(e.target); }
+  if (e.target.id === 'f-extra') { e.preventDefault(); const f = e.target, ap = f.querySelector('#ex-a').checked; accion(() => sb.from('obra_extras').insert({ obra_id: Number(f.dataset.id), descripcion: f.querySelector('#ex-d').value.trim(), importe: Number(f.querySelector('#ex-i').value || 0), aprobado: ap, aprobado_at: ap ? new Date().toISOString() : null, como_aprobo: f.querySelector('#ex-c').value.trim() || null }), 'Extra apuntado', Number(f.dataset.id)); }
+  if (e.target.id === 'f-mat') { e.preventDefault(); const f = e.target; accion(() => sb.from('obra_materiales').insert({ obra_id: Number(f.dataset.id), descripcion: f.querySelector('#ma-d').value.trim(), cantidad: f.querySelector('#ma-c').value.trim() || null, proveedor: f.querySelector('#ma-p').value.trim() || null }), 'Material añadido', Number(f.dataset.id)); }
+  if (e.target.id === 'f-cobro') { e.preventDefault(); const f = e.target; accion(() => sb.from('cobros').insert({ obra_id: Number(f.dataset.id), concepto: f.querySelector('#co-c').value.trim(), importe: Number(f.querySelector('#co-i').value) }), 'Cobro añadido'); }
 });
 $root.addEventListener('input', (e) => {
+  if (e.target.closest && e.target.closest('#f-pres')) totalesPres();
   if (e.target.id === 'q') { S.cf.q = e.target.value; const l = document.getElementById('lista-ct'); if (l) l.innerHTML = listaCtHTML(); }
 });
 $root.addEventListener('change', (e) => {
   if (e.target.id === 'f-tipo') { S.cf.tipo = e.target.value; pintar(); }
   if (e.target.id === 'f-muni') { S.cf.muni = e.target.value; pintar(); }
   if (e.target.id === 'ev-est') document.getElementById('ev-cond').hidden = e.target.value !== 'colaboracion';
+  if (e.target.id === 'dia-fotos') document.getElementById('dia-nf').textContent = e.target.files.length ? e.target.files.length + ' foto(s) lista(s)' : '';
+  if (e.target.id === 'ga-f') document.getElementById('ga-nf').textContent = e.target.files.length ? 'Foto lista' : '';
+  if (e.target.id === 'pr-iva') totalesPres();
+  if (e.target.dataset && e.target.dataset.ent !== undefined) { const ob = S.obras.find((o) => o.id === Number(e.target.dataset.ob)); const l = (ob.entrega || []).map((x, i) => (i === Number(e.target.dataset.ent) ? { ...x, ok: e.target.checked } : x)); accion(() => sb.from('obras').update({ entrega: l }).eq('id', ob.id), null); }
   if (e.target.id === 'op-est') { const v = e.target.value; document.getElementById('op-vis').hidden = v !== 'visita'; document.getElementById('op-imp').hidden = v !== 'presupuesto'; document.getElementById('op-per').hidden = v !== 'perdido'; }
 });
 addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });

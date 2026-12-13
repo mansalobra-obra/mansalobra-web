@@ -105,6 +105,26 @@ details[open] summary{margin-bottom:6px}
 details.comentario summary{cursor:pointer}
 .tag.op-nuevo{background:var(--terra);color:#fff}.tag.op-contactado{background:#FBE7C2}.tag.op-visita{background:#D9E6EA}.tag.op-presupuesto{background:#EADFCC}.tag.op-aceptado,.tag.op-en_obra{background:#DCEBDD}.tag.op-terminado{background:var(--ok);color:#fff}.tag.op-perdido{background:#E6E2DC;color:var(--suave)}
 input[type=datetime-local],input[type=number]{width:100%;border:1.5px solid var(--linea);border-radius:12px;padding:12px;background:#fff;min-height:48px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.kpis div{background:var(--crema);border-radius:10px;padding:10px 12px}.kpis small{display:block;color:var(--suave);font-size:12px}.kpis b{font:800 18px/1.2 B}
+.tag.ob-planificada{background:#D9E6EA}.tag.ob-en_curso{background:var(--mostaza)}.tag.ob-pausada{background:#E6E2DC}.tag.ob-terminada{background:var(--ok);color:#fff}.tag.ob-cancelada{background:#E6E2DC;color:var(--suave)}
+.tag.pr-borrador{background:#E6E2DC}.tag.pr-enviado{background:#FBE7C2}.tag.pr-aceptado{background:var(--ok);color:#fff}.tag.pr-rechazado{background:#E6E2DC;color:var(--suave)}
+.mini{border:1.5px solid var(--linea);background:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--tinta);text-decoration:none;white-space:nowrap;min-height:36px}
+.mini.ok{border-color:var(--ok);color:var(--ok)}.mini.mat-pedido{border-color:var(--mostaza);background:#FBE7C2}.mini.mat-recibido{border-color:var(--ok);color:#fff;background:var(--ok)}
+.fila .dcha{display:flex;gap:6px;align-items:center;flex:none}
+.okline{display:flex!important;gap:10px;align-items:center;color:var(--tinta)!important;font-weight:500!important;font-size:15px!important;padding:6px 0;margin:4px 0!important}
+.okline input{width:22px;height:22px;accent-color:var(--terra)}
+.fotobtn{cursor:pointer}
+.cal .dia{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--linea)}.cal .dia:last-child{border:0}
+.cal .dia a{display:block;color:var(--tinta);text-decoration:none;font-weight:700}.cal .dia small{display:block;color:var(--suave);font-weight:400}
+.partida{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px 0;border-bottom:1px solid var(--linea)}.partida .pa-c{grid-column:1/2}.partida .tres{grid-column:1/2}.partida .mini{grid-row:1/3;grid-column:2;align-self:center}
+.tres{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px}.cab3{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;font-size:12px;color:var(--suave);margin-right:46px}
+.totales{background:var(--crema);border-radius:12px;padding:12px 14px;margin-top:12px}.totales div{display:flex;justify-content:space-between;padding:2px 0}.totales .t{font:800 20px B;border-top:1px solid var(--linea);margin-top:6px;padding-top:8px}.totales .err{color:var(--terra);font-weight:700;margin:6px 0 0}
+.tabla{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--linea);border-radius:14px;overflow:hidden;font-size:14px}.tabla th,.tabla td{padding:10px;text-align:right;border-bottom:1px solid var(--linea)}.tabla th:first-child,.tabla td:first-child{text-align:left}.tabla td{white-space:nowrap}.tabla th{color:var(--suave);font-weight:700;font-size:12px}
+.dot.operaciones{background:#4E7A8A}
+.seg.g2{display:grid;grid-template-columns:1fr 1fr}.seg button{min-width:0;font-size:14px}
+.dos>*,.tres>*{min-width:0;width:100%}.dos input,.tres input,.dos select{min-width:0;width:100%}
+.lista+.card,.lista+form,.card+.lista,.lista+.btn{margin-top:10px}
+fieldset[disabled] input,fieldset[disabled] select,fieldset[disabled] textarea{background:var(--crema)}
 </style>
 </head>
 <body>
