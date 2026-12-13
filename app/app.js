@@ -202,7 +202,7 @@ function vistaMarketing() {
     <form id="f-encargo" class="card form"><label for="enc" style="margin-top:0">Pídele algo al agente de redes</label>
       <textarea id="enc" required placeholder="Ej.: haz un post sobre la ayuda para cambiar ventanas en Sant Cugat · cambia el texto de la tarima: en la visita te enseñamos calidades"></textarea>
       <button class="btn terra full" type="submit">Enviar al agente</button>
-      <p class="muted" style="margin:8px 0 0;font-size:14px">Se pone con ello al momento y en unos minutos te llega la propuesta para aprobar.</p></form>
+      <p class="muted" style="margin:8px 0 0;font-size:14px">El agente lo revisa cada hora (de 8 a 22 h) y te deja la propuesta aquí para aprobar.</p></form>
     <div class="seg" role="group" aria-label="Filtro">
       <button data-f="pendientes" aria-pressed="${S.filtroMk === 'pendientes'}">En curso</button>
       <button data-f="todo" aria-pressed="${S.filtroMk === 'todo'}">Todo</button></div>
@@ -350,10 +350,10 @@ async function cargarEventos(id) {
 async function encargar(form) {
   const t = form.querySelector('#enc').value.trim(); if (!t) return;
   const b = form.querySelector('button'); b.disabled = true;
-  const { data, error } = await sb.functions.invoke('despertar', { body: { encargo: t } });
+  const { error } = await sb.from('encargos').insert({ texto: t });
   b.disabled = false;
-  if (error || (data && data.error)) return toast('No se ha podido enviar: ' + ((data && data.error) || error.message));
-  form.reset(); toast('Enviado: el agente se pone ahora con ello');
+  if (error) return toast('No se ha podido enviar: ' + error.message);
+  form.reset(); toast('Enviado: el agente lo hará en menos de una hora');
 }
 
 async function guardarEvento(form) {
@@ -426,7 +426,7 @@ async function decidir(id, d) {
   }
   const { error } = await sb.rpc('decidir_propuesta', { p_id: id, p_decision: d, p_comentario: comentario || null });
   if (error) { toast(error.message.includes('YA_DECIDIDA') ? 'Ya estaba decidida' : 'Error: ' + error.message); }
-  else toast(d === 'aprobada' ? 'Aprobada: se publica en unos minutos' : d === 'cambios' ? 'Pedido al agente: se pone ahora con ello' : 'Descartada');
+  else toast(d === 'aprobada' ? 'Aprobada: se publica en unos minutos' : d === 'cambios' ? 'Pedido al agente: lo rehace en menos de una hora' : 'Descartada');
   await cargar(); pintar();
 }
 

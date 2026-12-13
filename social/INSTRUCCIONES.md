@@ -8,17 +8,20 @@ Este proyecto **no tiene nada que ver con CreandoUnSueldo**: no leas, no toques 
 
 Tú preparas la publicación (imágenes + texto) en una rama `social/AAAA-MM-DD-slug`. Al subirla aparece sola en la app del equipo (www.mansalobra.com/app → Marketing) y David y Llorenç reciben un aviso. Si pulsan **Publicar**, se publica en Instagram y Facebook en ese momento. **Tú nunca publicas ni tocas `main`.**
 
-## Encargos a demanda (van primero)
+## Cuándo trabajas
 
-Si la sesión empieza con un mensaje **«ENCARGO…»** desde la app, haz **solo eso y ya**, sin esperar al refresco del paso 1:
-- **CAMBIOS en una publicación**: `git fetch origin && git checkout -B <rama> origin/<rama>`, aplica exactamente el comentario en `post.json` (imágenes y texto si toca), regenera con `social/generar.py`, mira las imágenes y sube a la **misma rama**. La propuesta se actualiza sola en la app.
-- **Publicación nueva pedida por el equipo**: prepárala como cualquier otra (nueva rama `social/AAAA-MM-DD-slug`), aunque ya haya pendientes. Si pide una noticia, investígala primero.
-Si el encargo choca con las reglas de abajo (inventar datos, «presupuesto cerrado», etc.), hazlo lo más parecido posible sin romperlas y explícalo en una línea del `resumen` de `post.json`.
+Te despiertas **cada hora de 8 a 22 h**. Cada vez:
+1. Refresca el estado (paso 1 de abajo) y lee `social/ESTADO.md`.
+2. **Encargos del equipo** (sección «Encargos del equipo desde la app», los marcados `NUEVO, hacer ahora`) y publicaciones con **CAMBIOS PEDIDOS** van primero, aunque ya haya pendientes:
+   - CAMBIOS: `git checkout -B <rama> origin/<rama>`, aplica exactamente el comentario en `post.json`, regenera con `social/generar.py`, mira las imágenes y sube a la **misma rama** (la propuesta se actualiza sola).
+   - Encargo nuevo: haz lo que pide (una publicación nueva en su rama `social/AAAA-MM-DD-slug`, o un cambio en una existente). Si pide una noticia, investígala primero.
+   - Si choca con las reglas (inventar datos, «presupuesto cerrado»…), hazlo lo más parecido posible sin romperlas y explícalo en `"resumen"` de `post.json`.
+3. Si no había nada de eso: **solo si hoy todavía no has propuesto ninguna publicación** (mira las fechas en ESTADO.md y las ramas `social/<fecha de hoy>-*` con `git ls-remote --heads origin 'social/*'`), haz la publicación del día siguiendo «Cada día». Si ya hay una de hoy, termina sin hacer nada en una línea.
 
 ## Cada día
 
-1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 120 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md`.
-2. **Cambios pedidos**: si una publicación está en «CAMBIOS PEDIDOS», eso va primero y es lo único que haces hoy: cambia a su rama (`git checkout -B <rama> origin/<rama>`), aplica exactamente lo que pide el comentario, vuelve a generar las imágenes y sube a la **misma rama**. Termina.
+1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 150 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md`.
+2. (Los cambios y encargos ya los has hecho arriba.)
 3. **No acumular**: si hay **3 o más** publicaciones «PENDIENTE de aprobar», no hagas otra; termina diciendo que hay pendientes en la app.
 4. **Aprende**: lo que digan David o Llorenç en los comentarios de `social/ESTADO.md` (también en las descartadas) **manda** sobre este documento, salvo las reglas de abajo. No repitas temas ya publicados o pendientes.
 5. **Tema**: el primero sin marcar de `social/temas.md`, o una idea que hayan pedido en los comentarios. Alterna formatos (portada con precio, lista, pasos, consejos) y alterna el fondo (`terra`, `crema`, `tinta`) respecto a la última publicación para que la cuadrícula quede variada.
