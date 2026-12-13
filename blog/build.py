@@ -8,10 +8,11 @@ descripcio: ...            (meta description, <= 155 caràcters)
 data: 2026-12-13
 idioma: es | ca
 slug: quant-costa-pintar-pis
+clau: pintar-pis-80   (igual a les dues versions, castellà i català)
 ---
 cos en Markdown
 
-Sortida: blog/<slug>/index.html, blog/index.html i sitemap.xml.
+Sortida: blog/<slug>/index.html, blog/index.html (castellà), blog/ca/index.html (català) i sitemap.xml.
 Ús: python3 blog/build.py   (des de l'arrel del repo; cal `pip install markdown`)
 """
 import datetime as dt
@@ -33,7 +34,7 @@ T = {
            "cta_b": "Calcula tu presupuesto", "mail": "Escríbenos",
            "idx_t": "Blog de reformas en el Vallès",
            "idx_p": "Precios reales, consejos y errores que encarecen una obra. Escrito por Llorenç y David, de Mans a l'Obra.",
-           "leer": "Leer", "back": "Todos los artículos",
+           "leer": "Leer", "back": "Todos los artículos", "other": "Llegir en català", "idx": "/blog/",
            "months": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]},
     "ca": {"blog": "Blog", "calc": "Calcula el preu", "min": "min de lectura",
            "cta_t": "Quant costaria a casa teva?",
@@ -41,7 +42,7 @@ T = {
            "cta_b": "Calcula el teu pressupost", "mail": "Escriu-nos",
            "idx_t": "Blog de reformes al Vallès",
            "idx_p": "Preus reals, consells i errors que encareixen una obra. Escrit per en Llorenç i en David, de Mans a l'Obra.",
-           "leer": "Llegir", "back": "Tots els articles",
+           "leer": "Llegir", "back": "Tots els articles", "other": "Leer en castellano", "idx": "/blog/ca/",
            "months": ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"]},
 }
 MAIL = "reformesmansalobra@gmail.com"
@@ -88,7 +89,7 @@ blockquote p{margin:0}
 .autor{display:flex;gap:12px;align-items:center;color:var(--suave);font-size:15px;margin:32px 0 0;padding-top:20px;border-top:1px solid var(--linea)}
 .autor svg{width:40px;height:40px;flex:none}
 .idx{padding:56px 20px 24px;max-width:860px;margin:0 auto}
-.idx h1{margin-bottom:10px}.idx>p{color:var(--suave);font-size:20px;margin:0 0 36px;max-width:640px}
+.idx h1{margin-bottom:10px}.idx ul+p{margin:28px 0 0;font-size:16px}.idx>p{color:var(--suave);font-size:20px;margin:0 0 36px;max-width:640px}
 .list{list-style:none;padding:0;margin:0;display:grid;gap:16px}
 .list li{margin:0}
 .list a{display:block;background:#fff;border:1px solid var(--linea);border-radius:14px;padding:22px 24px;text-decoration:none;color:var(--tinta)}
@@ -112,12 +113,12 @@ def parse(path):
         if ":" in line:
             k, v = line.split(":", 1)
             meta[k.strip()] = v.strip()
-    for k in ("titol", "descripcio", "data", "idioma", "slug"):
+    for k in ("titol", "descripcio", "data", "idioma", "slug", "clau"):
         if not meta.get(k):
             raise SystemExit(f"{path.name}: falta «{k}» a la capçalera")
     if meta["idioma"] not in T:
         raise SystemExit(f"{path.name}: idioma ha de ser es o ca")
-    if not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
+    if not re.fullmatch(r"[a-z0-9-]+", meta["slug"]) or meta["slug"] == "ca":
         raise SystemExit(f"{path.name}: slug només amb a-z, 0-9 i guions")
     if len(meta["descripcio"]) > 160:
         raise SystemExit(f"{path.name}: descripcio massa llarga ({len(meta['descripcio'])} > 160)")
@@ -131,7 +132,7 @@ def fecha(d, lang):
     return f"{d.day} de {mo} de {d.year}" if lang == "es" else f"{d.day} {('d’' if mo[0] in 'aeiou' else 'de ')}{mo} de {d.year}"
 
 
-def head(title, desc, url, lang, extra=""):
+def head(title, desc, url, lang, extra="", alts=None):
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
@@ -140,14 +141,14 @@ def head(title, desc, url, lang, extra=""):
 <meta property="og:description" content="{html.escape(desc)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}/icon.png"><meta name="theme-color" content="#B4462A">
 <link rel="preload" href="/fonts/BricolageGrotesque-800.woff2" as="font" type="font/woff2" crossorigin>
-<style>{CSS}</style>{extra}</head><body>"""
+<style>{CSS}</style>{"".join(f'<link rel="alternate" hreflang="{l}" href="{u}">' for l, u in (alts or {}).items())}{extra}</head><body>"""
 
 
 def topbar(lang, current=False):
     t = T[lang]
     cur = ' aria-current="page"' if current else ""
     return (f'<header><div class="wrap bar"><a class="brand" href="/">{LOGO}Mans a l’Obra</a>'
-            f'<nav aria-label="Blog"><a href="/blog/"{cur}>{t["blog"]}</a></nav>'
+            f'<nav aria-label="Blog"><a href="{t["idx"]}"{cur}>{t["blog"]}</a></nav>'
             f'<a class="btn" href="/#calcula">{t["calc"]}</a></div></header>')
 
 
@@ -157,7 +158,7 @@ def foot():
             f'<span><a href="/">mansalobra.com</a> · <a href="mailto:{MAIL}">{MAIL}</a></span></div></footer></body></html>')
 
 
-def page(p):
+def page(p, tr=None):
     t = T[p["idioma"]]
     url = f"{SITE}/blog/{p['slug']}/"
     body_html = markdown.markdown(p["body"], extensions=["tables", "sane_lists"])
@@ -173,26 +174,35 @@ def page(p):
           "publisher": {"@type": "Organization", "name": "Mans a l'Obra", "logo": {"@type": "ImageObject", "url": f"{SITE}/icon.png"}}}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'
     mail = f"mailto:{MAIL}?subject={html.escape(p['titol'])}"
-    return (head(f"{p['titol']} | Mans a l'Obra", p["descripcio"], url, p["idioma"], extra) + topbar(p["idioma"]) +
-            f'<main><article><p class="meta"><a href="/blog/">{t["blog"]}</a> · {fecha(p["date"], p["idioma"])} · {mins} {t["min"]}</p>'
+    alts = {p["idioma"]: url}
+    other = ""
+    if tr:
+        alts[tr["idioma"]] = f"{SITE}/blog/{tr['slug']}/"
+        other = f' · <a href="/blog/{tr["slug"]}/" hreflang="{tr["idioma"]}" lang="{tr["idioma"]}">{t["other"]}</a>'
+    return (head(f"{p['titol']} | Mans a l'Obra", p["descripcio"], url, p["idioma"], extra, alts) + topbar(p["idioma"]) +
+            f'<main><article><p class="meta"><a href="{t["idx"]}">{t["blog"]}</a> · {fecha(p["date"], p["idioma"])} · {mins} {t["min"]}{other}</p>'
             f'<h1>{html.escape(p["titol"])}</h1>{body_html}'
-            f'<p class="autor">{LOGO}<span>Llorenç i David · Mans a l’Obra · <a href="/blog/">{t["back"]}</a></span></p></article>'
+            f'<p class="autor">{LOGO}<span>Llorenç i David · Mans a l’Obra · <a href="{t["idx"]}">{t["back"]}</a></span></p></article>'
             f'<section class="cta"><h2>{t["cta_t"]}</h2><p>{t["cta_p"]}</p><div class="row">'
             f'<a class="btn" href="/#calcula">{t["cta_b"]}</a><a class="btn line" href="{mail}">{t["mail"]}</a></div></section></main>' + foot())
 
 
-def index(posts):
-    lang = "es"
+def index(posts, lang):
     t = T[lang]
+    posts = [p for p in posts if p["idioma"] == lang]
+    alts = {"es": f"{SITE}/blog/", "ca": f"{SITE}/blog/ca/"}
+    sw = ('<p><a href="/blog/ca/" hreflang="ca" lang="ca">Blog en català</a></p>' if lang == "es"
+          else '<p><a href="/blog/" hreflang="es" lang="es">Blog en castellano</a></p>')
     items = "".join(
         f'<li><a href="/blog/{p["slug"]}/"><p class="meta">{fecha(p["date"], p["idioma"])}</p>'
         f'<h2>{html.escape(p["titol"])}</h2><p>{html.escape(p["descripcio"])}</p></a></li>' for p in posts)
-    return (head(f"{t['idx_t']} | Mans a l'Obra", t["idx_p"], f"{SITE}/blog/", lang) + topbar(lang, True) +
-            f'<main class="idx"><h1>{t["idx_t"]}</h1><p>{t["idx_p"]}</p><ul class="list">{items}</ul></main>' + foot())
+    return (head(f"{t['idx_t']} | Mans a l'Obra", t["idx_p"], SITE + t["idx"], lang, "", alts) + topbar(lang, True) +
+            f'<main class="idx"><h1>{t["idx_t"]}</h1><p>{t["idx_p"]}</p><ul class="list">{items}</ul>{sw}</main>' + foot())
 
 
 def sitemap(posts):
-    urls = [(f"{SITE}/", dt.date.today().isoformat()), (f"{SITE}/blog/", posts[0]["data"] if posts else dt.date.today().isoformat())]
+    last = posts[0]["data"] if posts else dt.date.today().isoformat()
+    urls = [(f"{SITE}/", dt.date.today().isoformat()), (f"{SITE}/blog/", last), (f"{SITE}/blog/ca/", last)]
     urls += [(f"{SITE}/blog/{p['slug']}/", p["data"]) for p in posts]
     rows = "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n'
@@ -204,11 +214,22 @@ def main():
     if len(slugs) != len(set(slugs)):
         raise SystemExit("Hi ha dos articles amb el mateix slug")
     posts.sort(key=lambda p: p["date"], reverse=True)
+    by_key = {}
     for p in posts:
+        by_key.setdefault(p["clau"], {})
+        if p["idioma"] in by_key[p["clau"]]:
+            raise SystemExit(f"Dos articles en {p['idioma']} amb la clau {p['clau']}")
+        by_key[p["clau"]][p["idioma"]] = p
+    for p in posts:
+        tr = next((q for l, q in by_key[p["clau"]].items() if l != p["idioma"]), None)
+        if tr is None:
+            print(f"AVÍS: «{p['slug']}» no té versió en {'ca' if p['idioma'] == 'es' else 'es'}")
         out = BLOG / p["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(page(p), encoding="utf-8")
-    (BLOG / "index.html").write_text(index(posts), encoding="utf-8")
+        out.write_text(page(p, tr), encoding="utf-8")
+    (BLOG / "index.html").write_text(index(posts, "es"), encoding="utf-8")
+    (BLOG / "ca").mkdir(exist_ok=True)
+    (BLOG / "ca" / "index.html").write_text(index(posts, "ca"), encoding="utf-8")
     (ROOT / "sitemap.xml").write_text(sitemap(posts), encoding="utf-8")
     print(f"OK: {len(posts)} articles -> blog/")
 

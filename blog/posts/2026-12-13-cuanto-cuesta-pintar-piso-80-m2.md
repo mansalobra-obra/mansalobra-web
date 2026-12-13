@@ -4,6 +4,7 @@ descripcio: Pintar un piso de 80 m² en Sant Cugat, Sabadell o La Garriga cuesta
 data: 2026-12-13
 idioma: es
 slug: cuanto-cuesta-pintar-piso-80-m2
+clau: pintar-pis-80
 ---
 Pintar un piso de 80 m² en el Vallès, paredes y techos en blanco, con dos manos y la casa protegida, cuesta **entre 1.800 y 2.240 € más IVA**. Es el precio que damos nosotros en Sant Cugat, Sabadell y La Garriga, y a partir de ahí lo que más lo cambia es el estado de las paredes.
 
@@ -21,7 +22,7 @@ Calculamos sobre los metros del piso (los de la escritura o el anuncio), no sobr
 | Si hay que quitar el gotelé y alisar | + 2.800 – 4.000 € |
 | Solo paredes, sin techos | unos 1.350 – 1.680 € |
 
-Precios sin IVA. Incluyen pintura, material de protección, mano de obra y dejar la casa limpia. El precio cerrado te lo damos por escrito después de verlo.
+Precios sin IVA. Incluyen pintura, material de protección, mano de obra y dejar la casa limpia. Después de verlo te damos el presupuesto detallado por escrito, y si en la obra aparece algo que no se veía, te lo enseñamos antes: no se hace nada extra sin tu sí.
 
 ## Qué hace que un piso cueste más
 
@@ -48,4 +49,4 @@ Un piso de 80 m² en blanco, sin gotelé y con las paredes en buen estado, lo de
 
 ## ¿Y en tu caso?
 
-Cada piso es diferente. En nuestra web puedes poner los metros, si quieres color, si hay gotelé o desperfectos, y en 5 minutos tienes un precio orientativo. Después venimos a verlo sin compromiso y te damos el presupuesto cerrado.
+Cada piso es diferente. En nuestra web puedes poner los metros, si quieres color, si hay gotelé o desperfectos, y en 5 minutos tienes un precio orientativo. Después venimos a verlo sin compromiso y te damos el presupuesto detallado por escrito.

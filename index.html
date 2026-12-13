@@ -610,6 +610,7 @@ function setLang(l,save){
 }
 function contactHref(m){return TEL?'https://wa.me/'+TEL+'?text='+encodeURIComponent(m):'mailto:'+MAIL+'?subject='+encodeURIComponent(tr('Pressupost de reforma','Presupuesto de reforma'))+'&body='+encodeURIComponent(m)}
 function setWa(){
+  document.querySelectorAll('a[href^="/blog/"]').forEach(x=>x.setAttribute('href',tr('/blog/ca/','/blog/')));
   const m=tr('Hola! Voldria informació per a una reforma.','¡Hola! Querría información para una reforma.');
   document.querySelectorAll('.js-wa').forEach(a=>{a.href=contactHref(m);
     if(!TEL){a.removeAttribute('target');const u=a.querySelector('use');if(u)u.setAttribute('href','#i-mail');
