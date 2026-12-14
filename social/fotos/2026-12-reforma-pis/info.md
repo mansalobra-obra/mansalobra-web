@@ -1,6 +1,6 @@
 # Reforma d'un pis sencer
 
-- **Municipi:** (pendent que el David o el Llorenç el confirmin; no el posis fins que hi sigui)
+- **Municipi:** Sabadell
 - **Dies d'obra / preu:** no ho sabem; no ho posis.
 - **Opinió del client:** cap.
 
@@ -19,4 +19,14 @@
 - antes-1 / despues-1: sala · antes-2 / despues-2: cuina · antes-3 / despues-3: bany
 - proceso/: enderroc, pladur, instal·lacions, bany pas a pas, cuina muntant-se, terres.
 
-usada: sí (2026-12-14, carrusel «reforma-pis»; queden fotos de procés per a més publicacions)
+## Sèrie de 5 publicacions (ho va demanar el David: millor diverses que un sol carrusel)
+
+Fes-les en aquest ordre, una cada cop que hi hagi lloc (menys de 3 pendents), alternant català i castellà. Posa «Reforma a Sabadell · N/5» al kicker de la primera diapositiva i «És la N de 5 publicacions sobre aquesta obra» al text.
+
+1. El saló — FETA (social/2026-12-14-reforma-pis)
+2. La cuina — FETA (social/2026-12-15-reforma-cuina-sabadell)
+3. El bany: antesdespues antes-3/despues-3 · bano-tabique (envà nou) · bano-cisterna (cisterna encastada) · bano-alicatado (mosaic) · bano-final-lavabo (lavabo suspès, aixeta negra). Pendent.
+4. L'obra pas a pas: derribo-1 (enderroc) · estructura (pilar i jàssera es queden) · pladur-techos (sostres amb llum encastada) · suelo-laminado · despues-1. Pendent.
+5. Els detalls: bano-hornacina-obra → bano-hornacina (fornícula) · pared-madera (paret de pi i portes enrasades) · galeria-suelo (galeria) · habitacion-suelo (habitació). Pendent.
+
+usada: no (sèrie en curs: marca-la com a «sí» quan publiquis la 5/5)

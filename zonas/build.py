@@ -245,6 +245,7 @@ L = {
 OTHER = {"ca": "es", "es": "ca"}
 
 EXTRA_CSS = """
+.obres{display:grid;gap:18px;margin:14px 0 8px}.obra{margin:0}.obra .ob2{position:relative;display:inline-block;width:calc(50% - 4px);margin-right:8px;vertical-align:top}.obra .ob2:nth-child(2){margin-right:0}.obra img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}.obra .ob2 span{position:absolute;top:8px;left:8px;font:800 12px/1 system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;background:#F6F1E9;color:#1F2B33;padding:6px 8px;border-radius:6px}.obra .ob2 span.d{background:#B4462A;color:#fff}.obra figcaption{font-weight:700;margin-top:6px}
 .zp{max-width:820px;margin:0 auto;padding:48px 20px 16px}
 .bc{font-size:14px;color:var(--suave);margin:0 0 14px}.bc a{color:var(--suave)}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 8px}
@@ -342,6 +343,22 @@ def passos(lang):
     return '<ol class="steps">' + "".join(f"<li><b>{E(a)}</b><span>{E(b)}</span></li>" for a, b in L[lang]["passos"]) + "</ol>"
 
 
+def obra_sabadell(lang, slug):
+    """Fotos reals d'una obra nostra a Sabadell (només a la pàgina de Sabadell)."""
+    if slug != "sabadell": return ""
+    ca = lang == "ca"
+    parts = [("salon", "Sala" if ca else "Salón"), ("cocina", "Cuina" if ca else "Cocina"), ("bano", "Bany" if ca else "Baño")]
+    ab, de = ("Abans", "Després") if ca else ("Antes", "Después")
+    figs = "".join(
+        f'<figure class="obra"><div class="ob2"><img src="/img/obres/ba-{k}-antes.jpg" alt="{E(nom)} {ab.lower()} de la reforma" width="1200" height="900" loading="lazy"><span>{ab}</span></div>'
+        f'<div class="ob2"><img src="/img/obres/ba-{k}-despues.jpg" alt="{E(nom)} {de.lower()} de la reforma" width="1200" height="900" loading="lazy"><span class="d">{de}</span></div>'
+        f'<figcaption>{E(nom)}</figcaption></figure>' for k, nom in parts)
+    h = "Una obra nostra a Sabadell" if ca else "Una obra nuestra en Sabadell"
+    tx = ("Reforma d’un pis sencer: vam treure envans per unir sala, menjador i cuina, vam fer parets i sostres de pladur amb llum encastada, terra laminat, la cuina nova amb taulell i barra de roure i el bany de zero. Ho vam fer tot nosaltres."
+          if ca else
+          "Reforma de un piso entero: quitamos tabiques para unir salón, comedor y cocina, hicimos paredes y techos de pladur con luz empotrada, suelo laminado, la cocina nueva con encimera y barra de roble y el baño de cero. Lo hicimos todo nosotros.")
+    return f'<h2>{h}</h2><p>{E(tx)}</p><div class="obres">{figs}</div>'
+
 def pagina_poble(p, lang):
     t = L[lang]
     n = p["nom"]
@@ -359,6 +376,7 @@ def pagina_poble(p, lang):
             f' · <a href="{alt}" hreflang="{OTHER[lang]}" lang="{OTHER[lang]}">{t["other"]}</a></p>'
             f'<h1>{E(t["h1_pob"].format(n=n))}</h1><p class="lead">{E(p[lang])}</p>'
             f'<div class="hero-cta"><a class="btn" href="/#calcula">{t["calcb"]}</a><a class="btn line" href="https://wa.me/{WA}" target="_blank" rel="noopener">{t["wa"]}</a></div>'
+            + obra_sabadell(lang, p["slug"]) +
             f'<h2>{t["serveis"]} {"a" if lang == "ca" else "en"} {E(n)}</h2>' + serveis_cards(lang) +
             f'<p class="small">{E(t["iva"])}</p>'
             f'<h2>{t["com"]}</h2>{passos(lang)}'
