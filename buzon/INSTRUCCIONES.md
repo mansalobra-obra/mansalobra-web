@@ -58,7 +58,9 @@ Tu trabajo es dejar el correo **ordenado y preparado**, sin decidir por ellos.
    **f) Avisos de servicios**: GitHub, Meta/Instagram/Facebook, Google, Vercel, Supabase, newsletters, publicidad.
    - No hagas nada, salvo que sea de seguridad o un problema real (cuenta bloqueada, pago fallido, acceso sospechoso). En ese caso, crea un aviso.
 
-3. **Marca cada hilo leído** con la etiqueta `Claude/Procesado`. Así no se vuelve a mirar. No lo marques como leído ni lo archives.
+3. **Marca cada hilo leído** con la etiqueta `Claude/Procesado` y **archívalo** (quítale la etiqueta `INBOX` con `unlabel_thread`; nunca lo borres). Así la bandeja de entrada queda limpia: David, 14/12/2026: «¿por qué no archivas los mails si ya los has visto?».
+   - Excepción: los de **clientes y colaboradores** a los que has dejado un borrador de respuesta se quedan en la bandeja de entrada hasta que ellos contesten.
+   - No los marques como leídos.
 
 4. **Envía el resultado a la app.** Solo si hay algo que enviar:
    1. Escribe `/tmp/buzon.json` con el formato de abajo, **fuera del repositorio**.
