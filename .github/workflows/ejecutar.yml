@@ -130,7 +130,7 @@ jobs:
           import json, pathlib, subprocess
           ps = json.load(open("xarxes.json"))["propuestas"]
           NOM = {"pendiente": "PENDIENTE de aprobar", "cambios": "CAMBIOS PEDIDOS", "aprobada": "aprobada, publicándose", "ejecutando": "publicándose",
-                 "publicada": "PUBLICADA", "rechazada": "DESCARTADA", "error": "ERROR al publicar"}
+                 "programada": "PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente)", "publicada": "PUBLICADA", "rechazada": "DESCARTADA", "error": "ERROR al publicar"}
           L = ["# Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)", ""]
           for p in ps:
               L.append(f"- {p['created_at'][:10]} · {NOM.get(p['estado'], p['estado'])} · «{p['titulo']}» · rama {p.get('clave') or '-'}")

@@ -13,7 +13,7 @@ const AREAS = {
 };
 const NOM_AREA = { marketing: 'Marketing', clientes: 'Clientes', operaciones: 'Obras', administracion: 'Administración', general: 'General' };
 const NOM_TIPO = { blog: 'Artículo del blog', post: 'Instagram y Facebook', reel: 'Vídeo', carrusel: 'Carrusel (Instagram y Facebook)', historia: 'Historia' };
-const NOM_ESTADO = { pendiente: 'Pendiente', cambios: 'Cambios pedidos', aprobada: 'Aprobada', ejecutando: 'Publicando…', publicada: 'Publicada', rechazada: 'Descartada', error: 'Error' };
+const NOM_ESTADO = { pendiente: 'Pendiente', cambios: 'Cambios pedidos', aprobada: 'Aprobada', ejecutando: 'Publicando…', programada: 'Programada', publicada: 'Publicada', rechazada: 'Descartada', error: 'Error' };
 const PROXIMAMENTE = {
   clientes: ['Recordatorios para no dejar a nadie sin respuesta.'],
 
@@ -161,6 +161,9 @@ const pendientes = (area) => S.propuestas.filter((p) => p.estado === 'pendiente'
 function tarjeta(p, { completa = false } = {}) {
   const links = (p.enlaces || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.texto || 'Abrir')} ↗</a>`).join('');
   const decidible = p.estado === 'pendiente';
+  const esPost = ['post', 'carrusel'].includes(p.tipo);
+  const prog = p.estado === 'programada' ? `<div class="comentario">🕒 Se publica sola el <b>${esc(fechaLarga(p.programada_para))}</b>${p.decidido_por ? ` · la programó ${esc(p.decidido_por)}` : ''}</div>
+    <div class="acciones"><button class="btn line" data-prog="${p.id}" data-cuando="${esc(p.programada_para)}">Cambiar día u hora</button><button class="btn no" data-desprog="${p.id}">Quitar programación</button></div>` : '';
   const coment = p.comentario ? `<div class="comentario"><b>${esc(p.decidido_por || '')}:</b> ${esc(p.comentario)}</div>` : '';
   const res = p.resultado && ['publicada', 'error'].includes(p.estado) ? `<div class="comentario">${esc(p.resultado)}</div>` : '';
   const imgs = (p.contenido && p.contenido.imagenes) || [];
@@ -174,9 +177,10 @@ function tarjeta(p, { completa = false } = {}) {
     <h4><a href="#p/${p.id}" style="color:inherit;text-decoration:none">${esc(p.titulo)}</a></h4>
     ${p.resumen ? `<p>${esc(p.resumen)}</p>` : ''}
     ${links ? `<div class="links">${links}</div>` : ''}
-    ${extra}${coment}${res}
+    ${extra}${coment}${res}${prog}
     ${decidible ? `<div class="acciones">
       <button class="btn ok" data-d="aprobada" data-id="${p.id}">✅ Publicar</button>
+      ${esPost ? `<button class="btn line" data-prog="${p.id}">🕒 Programar</button>` : ''}
       <button class="btn cambio" data-d="cambios" data-id="${p.id}">✏️ Cambios</button>
       <button class="btn no" data-d="rechazada" data-id="${p.id}">❌ Descartar</button></div>` : ''}
   </article>`;
@@ -215,7 +219,7 @@ function vistaInicio() {
 
 function vistaMarketing() {
   const todas = S.propuestas.filter((p) => p.area === 'marketing');
-  const lista = S.filtroMk === 'pendientes' ? todas.filter((p) => ['pendiente', 'cambios', 'aprobada', 'ejecutando'].includes(p.estado)) : todas;
+  const lista = S.filtroMk === 'pendientes' ? todas.filter((p) => ['pendiente', 'cambios', 'aprobada', 'ejecutando', 'programada'].includes(p.estado)) : todas;
   return `<h2>Marketing</h2>
     <p class="muted">Blog y redes. Los agentes dejan aquí sus propuestas; solo se publica lo que apruebas.</p>
     <form id="f-encargo" class="card form"><label for="enc" style="margin-top:0">Pídele algo al agente de redes</label>
@@ -1062,6 +1066,57 @@ function pintar() {
 }
 
 // ---------------------------------------------------------------- accions
+function fechaLarga(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+
+function localISO(d) { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
+
+// Sugerencias: a las 9:00 y a las 19:30, que es cuando más gente mira Instagram
+function sugerencias() {
+  const out = [], ahora = new Date();
+  for (let dia = 0; dia < 4 && out.length < 4; dia++) for (const [h, m] of [[9, 0], [19, 30]]) {
+    const d = new Date(ahora); d.setDate(d.getDate() + dia); d.setHours(h, m, 0, 0);
+    if (d - ahora > 15 * 60000 && out.length < 4) out.push(d);
+  }
+  return out;
+}
+
+function pedirFecha(actual) {
+  return new Promise((res) => {
+    const d = document.createElement('dialog');
+    d.style.cssText = 'border:0;border-radius:16px;padding:18px;width:min(92vw,480px)';
+    const ini = actual ? new Date(actual) : sugerencias()[0];
+    const hoy = new Date(); const corto = (x) => { const m = new Date(hoy); m.setDate(m.getDate() + 1);
+      const dia = x.toDateString() === hoy.toDateString() ? 'Hoy' : x.toDateString() === m.toDateString() ? 'Mañana' : x.toLocaleDateString('es-ES', { weekday: 'long' });
+      return dia.charAt(0).toUpperCase() + dia.slice(1) + ' ' + x.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
+    d.innerHTML = `<form method="dialog"><h4 style="font:800 19px B;margin:0 0 6px">¿Cuándo se publica?</h4>
+      <p class="muted" style="margin:0 0 10px;font-size:14px">Se publica sola en Instagram y Facebook a esa hora (con unos minutos de margen).</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${sugerencias().map((x) => `<button type="button" class="btn line" style="flex:1 1 45%" data-fh="${localISO(x)}">${esc(corto(x))}</button>`).join('')}</div>
+      <label style="font-size:14px">O elige día y hora<input type="datetime-local" id="f" value="${localISO(ini)}" min="${localISO(new Date(Date.now() + 5 * 60000))}" style="width:100%;margin-top:4px"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <button class="btn line" value="no">Cancelar</button><button class="btn terra" value="si">Programar</button></div></form>`;
+    document.body.appendChild(d); d.showModal();
+    d.querySelectorAll("[data-fh]").forEach((b) => b.addEventListener('click', () => { d.querySelector('#f').value = b.dataset.fh; d.querySelectorAll("[data-fh]").forEach((x) => { x.classList.toggle('terra', x === b); x.classList.toggle('line', x !== b); }); }));
+    d.addEventListener('close', () => {
+      const v = d.querySelector('#f').value; d.remove();
+      if (d.returnValue !== 'si' || !v) return res(null);
+      res(new Date(v));
+    });
+  });
+}
+
+async function programar(id, actual) {
+  const f = await pedirFecha(actual);
+  if (!f) return;
+  const { error } = await sb.rpc('programar_propuesta', { p_id: id, p_cuando: f.toISOString() });
+  if (error) toast(error.message.includes('FECHA_PASADA') ? 'Esa hora ya ha pasado' : error.message.includes('FECHA_LEJANA') ? 'Como mucho, 60 días vista' : error.message.includes('YA_DECIDIDA') ? 'Ya estaba decidida' : 'Error: ' + error.message);
+  else toast('Programada: ' + fechaLarga(f.toISOString()));
+  await cargar(); pintar();
+}
+
 async function decidir(id, d) {
   let comentario = null;
   if (d === 'cambios') {
@@ -1129,6 +1184,8 @@ async function prueba() {
 $root.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.d) return decidir(b.dataset.id, b.dataset.d);
+  if (b.dataset.prog) return programar(b.dataset.prog, b.dataset.cuando);
+  if (b.dataset.desprog) return accion(() => sb.rpc('desprogramar_propuesta', { p_id: b.dataset.desprog }), 'Vuelve a estar pendiente');
   if (b.dataset.f) { S.filtroMk = b.dataset.f; return pintar(); }
   if (b.dataset.est !== undefined) { S.cf.estado = b.dataset.est; return pintar(); }
   if (b.dataset.of !== undefined) { S.of = b.dataset.of; return pintar(); }

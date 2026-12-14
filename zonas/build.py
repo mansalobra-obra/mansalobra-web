@@ -245,7 +245,7 @@ L = {
 OTHER = {"ca": "es", "es": "ca"}
 
 EXTRA_CSS = """
-.obres{display:grid;gap:18px;margin:14px 0 8px}.obra{margin:0}.obra .ob2{position:relative;display:inline-block;width:calc(50% - 4px);margin-right:8px;vertical-align:top}.obra .ob2:nth-child(2){margin-right:0}.obra img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}.obra .ob2 span{position:absolute;top:8px;left:8px;font:800 12px/1 system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;background:#F6F1E9;color:#1F2B33;padding:6px 8px;border-radius:6px}.obra .ob2 span.d{background:#B4462A;color:#fff}.obra figcaption{font-weight:700;margin-top:6px}
+.obres{display:grid;gap:18px;margin:14px 0 8px}.obra{margin:0}.obra .ob2{position:relative;display:inline-block;width:calc(50% - 4px);margin-right:8px;vertical-align:top}.obra .ob2:nth-child(2){margin-right:0}.obra img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}.obra .ob2 span{position:absolute;top:8px;left:8px;font:800 12px/1 system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;background:#F6F1E9;color:#1F2B33;padding:6px 8px;border-radius:6px}.obra .ob2 span.d{background:#B4462A;color:#fff}.obra.v img{aspect-ratio:4/5}.obra figcaption{font-weight:700;margin-top:6px}
 .zp{max-width:820px;margin:0 auto;padding:48px 20px 16px}
 .bc{font-size:14px;color:var(--suave);margin:0 0 14px}.bc a{color:var(--suave)}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 8px}
@@ -424,6 +424,51 @@ def pagina_index(lang):
     return page_head(t["idx_t"] + " | Mans a l'Obra", t["idx_d"], path, lang, alt, lds) + bar(lang) + body + foot()
 
 
+OBRES = [
+    dict(id="pis-sabadell", ratio="h",
+         ca=("Reforma d’un pis sencer a Sabadell",
+             "Vam treure envans per unir sala, menjador i cuina, vam fer parets i sostres de pladur amb llum encastada, terra laminat, la cuina nova amb taulell i barra de roure i el bany de zero: mosaic, vàter i lavabo suspesos i columna de dutxa."),
+         es=("Reforma de un piso entero en Sabadell",
+             "Quitamos tabiques para unir salón, comedor y cocina, hicimos paredes y techos de pladur con luz empotrada, suelo laminado, la cocina nueva con encimera y barra de roble y el baño de cero: mosaico, inodoro y lavabo suspendidos y columna de ducha."),
+         parts=[("ba-salon", "Sala", "Salón"), ("ba-cocina", "Cuina", "Cocina"), ("ba-bano", "Bany", "Baño")]),
+    dict(id="posada-a-punt", ratio="v",
+         ca=("Posada a punt d’un pis, sense obra gran",
+             "Vam pintar de blanc el frisat de fusta, vam canviar els mobles de la cuina i hi vam posar campana, vam deixar les parets de la cuina en blanc, vam canviar els llums i vam muntar els mobles de l’habitació."),
+         es=("Puesta a punto de un piso, sin obra grande",
+             "Pintamos de blanco el friso de madera, cambiamos los muebles de la cocina y pusimos campana, dejamos las paredes de la cocina en blanco, cambiamos las luces y montamos los muebles del dormitorio."),
+         parts=[("o2-cocina", "Cuina", "Cocina"), ("o2-salon", "Menjador", "Comedor"), ("o2-dormitorio", "Habitació", "Dormitorio")]),
+]
+
+
+def url_obres(lang):
+    return "/obres/" if lang == "ca" else "/obras/"
+
+
+def pagina_obres(lang):
+    t = L[lang]
+    ca = lang == "ca"
+    path, alt = url_obres(lang), url_obres(OTHER[lang])
+    h1 = "Les nostres obres: abans i després" if ca else "Nuestras obras: antes y después"
+    lead = ("Fotos reals de feines que hem fet nosaltres, fetes des del mateix lloc abans i després. Ho fem tot nosaltres."
+            if ca else "Fotos reales de trabajos que hemos hecho nosotros, tomadas desde el mismo sitio antes y después. Lo hacemos todo nosotros.")
+    ab, de = ("Abans", "Després") if ca else ("Antes", "Después")
+    secs = ""
+    for o in OBRES:
+        tit, tx = o[lang]
+        figs = "".join(
+            f'<figure class="obra {o["ratio"]}"><div class="ob2"><img src="/img/obres/{k}-antes.jpg" alt="{E(nca if ca else nes)}: {ab.lower()}" loading="lazy"><span>{ab}</span></div>'
+            f'<div class="ob2"><img src="/img/obres/{k}-despues.jpg" alt="{E(nca if ca else nes)}: {de.lower()}" loading="lazy"><span class="d">{de}</span></div>'
+            f'<figcaption>{E(nca if ca else nes)}</figcaption></figure>' for k, nca, nes in o["parts"])
+        secs += f'<h2 id="{o["id"]}">{E(tit)}</h2><p>{E(tx)}</p><div class="obres">{figs}</div>'
+    desc = ("Abans i després de reformes reals al Vallès: pisos sencers, cuines, banys i posades a punt. Visita gratis."
+            if ca else "Antes y después de reformas reales en el Vallès: pisos enteros, cocinas, baños y puestas a punto. Visita gratis.")
+    lds = [ld_bc([(t["inici"], "/"), (h1, path)])]
+    body = (f'<main><div class="zp"><p class="bc"><a href="/">{t["inici"]}</a> › {E(h1)}'
+            f' · <a href="{alt}" hreflang="{OTHER[lang]}" lang="{OTHER[lang]}">{t["other"]}</a></p>'
+            f'<h1>{E(h1)}</h1><p class="lead">{E(lead)}</p>{secs}</div>' + cta(lang) + "</main>")
+    return page_head(h1 + " | Mans a l'Obra", desc, path, lang, alt, lds) + bar(lang) + body + foot()
+
+
 def main():
     urls = []
 
@@ -435,6 +480,7 @@ def main():
 
     for lang in ("ca", "es"):
         w(url_pob(lang), pagina_index(lang))
+        w(url_obres(lang), pagina_obres(lang))
         for p in POB:
             w(url_pob(lang, p["slug"]), pagina_poble(p, lang))
         for k in ORDRE:

@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
         return json({ id: viva.id, accion: "actualizada" });
       }
       const { data: viva2 } = await db.from("propuestas").select("id")
-        .eq("tipo", fila.tipo).eq("clave", fila.clave).in("estado", ["aprobada", "ejecutando"]).maybeSingle();
+        .eq("tipo", fila.tipo).eq("clave", fila.clave).in("estado", ["aprobada", "ejecutando", "programada"]).maybeSingle();
       if (viva2) return json({ id: viva2.id, accion: "ya_aprobada" });
     }
     const { data, error } = await db.from("propuestas").insert(fila).select("id").single();

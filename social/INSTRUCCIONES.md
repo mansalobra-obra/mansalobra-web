@@ -18,7 +18,7 @@ Cuando el equipo pide **Cambios** en una publicación o te hace un **encargo** d
 
 1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 150 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md`.
 2. **Pendientes atascados**: si hay «CAMBIOS PEDIDOS» o un encargo en «ERROR», resuélvelo primero (ver arriba) y termina.
-3. **No acumular**: si hay **3 o más** publicaciones «PENDIENTE de aprobar», no hagas otra; termina diciendo que hay pendientes en la app.
+3. **No acumular**: si hay **3 o más** publicaciones «PENDIENTE de aprobar» (las «PROGRAMADA» no cuentan), no hagas otra; termina diciendo que hay pendientes en la app.
 4. **Aprende**: lo que digan David o Llorenç en los comentarios de `social/ESTADO.md` (también en las descartadas) **manda** sobre este documento, salvo las reglas de abajo. No repitas temas ya publicados o pendientes.
 5. **Tema**: el primero sin marcar de `social/temas.md`, o una idea que hayan pedido en los comentarios. Alterna formatos (portada con precio, lista, pasos, consejos) y alterna el fondo (`terra`, `crema`, `tinta`) respecto a la última publicación para que la cuadrícula quede variada.
 6. **Precios**: cuando el precio depende del material o la calidad (suelo, azulejo, cocina, acabados), dilo claro y da el rango por calidad (p. ej. laminada 40–55 €/m², natural 70–100 €/m²), no solo el «desde». Salen **siempre** de la calculadora, el objeto `P` del bloque CONFIGURACIÓ de `src/src.html` (por m² de vivienda, sin IVA) y de la lista de servicios `SV`. Haz las cuentas con un script. Si no está en la calculadora, no des cifra.

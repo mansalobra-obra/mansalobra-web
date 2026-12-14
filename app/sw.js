@@ -1,5 +1,5 @@
 // Service worker de l'app de Mans a l'Obra: notificacions push i obrir l'app.
-const VERSION = 'mao-app-7';
+const VERSION = 'mao-app-8';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['/app/', '/app/app.js', '/app/supabase.js', '/app/icons/icon-192.png'])).catch(() => {}));
