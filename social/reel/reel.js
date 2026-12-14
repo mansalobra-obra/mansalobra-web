@@ -1,0 +1,146 @@
+// render(t): dibuixa el fotograma del segon t. Tot es calcula a partir de t (sense animacions CSS),
+// així cada fotograma surt igual cada vegada.
+const S = D.S, L = D.L, TOT = D.T, TR = 0.32;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const io = (t, a, b) => cl((t - a) / (b - a));
+const ease = x => 1 - Math.pow(1 - cl(x), 3);
+const inout = x => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = cl(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const DIR = [[1, 1], [-1, .5], [.6, -1], [-1, -.6], [0, 1], [1, -.3]];
+
+function kb(ph, p, i, punch) {
+  // Ken Burns amb una mica d'empenta al principi (punch)
+  const [dx, dy] = DIR[i % DIR.length];
+  const z = 1.06 + .12 * p + (punch ? .16 * (1 - ease(punch)) : 0);
+  for (const k of $$('.kb', ph)) {
+    const fg = k.classList.contains('fg');
+    const tr = `translate(${dx * 2.2 * (p - .5)}%, ${dy * 1.6 * (p - .5)}%) scale(${fg ? 1 + (z - 1) * .45 : z})`;
+    k.style.transform = fg ? 'translateY(-50%) ' + tr : tr;
+  }
+}
+function words(el, t, t0, gap = .09, dy = 70) {
+  $$('.w', el).forEach((w, j) => {
+    const p = io(t, t0 + j * gap, t0 + j * gap + .42);
+    w.style.opacity = ease(p * 1.6);
+    w.style.transform = `translateY(${(1 - back(p)) * dy}px) rotate(${(1 - ease(p)) * (j % 2 ? 4 : -4)}deg) scale(${.85 + .15 * back(p)})`;
+  });
+}
+function pop(el, t, t0, dy = 50, d = .45) {
+  if (!el) return; const p = io(t, t0, t0 + d);
+  el.style.opacity = ease(p * 1.4); el.style.transform = `translateY(${(1 - back(p)) * dy}px)`;
+}
+function shake(t, t0, amp = 14) {
+  const p = io(t, t0, t0 + .35); if (p <= 0 || p >= 1) return '';
+  const a = amp * (1 - p); return `translate(${Math.sin(p * 40) * a}px, ${Math.cos(p * 33) * a * .6}px)`;
+}
+
+const R = {
+  gancho(el, e, t, i) {
+    const ph = $$('.ph', el), n = ph.length, d = e.b - e.a, seg = d / n;
+    ph.forEach((p, j) => { const a = e.a + j * seg; const on = t >= a && (j === n - 1 || t < a + seg + .05);
+      p.style.opacity = on ? 1 : 0; if (on) kb(p, io(t, a, a + seg + .4), i + j, io(t, a, a + .55)); });
+    words($('.top', el), t, e.a + .12, .1, 90);
+    pop($('.sub', el), t, e.a + .9, 30);
+    el.style.transform = shake(t, e.a + .5, 10);
+  },
+  fotos(el, e, t, i) {
+    const ph = $$('.ph', el), n = ph.length, d = e.b - e.a + TR, seg = d / n;
+    ph.forEach((p, j) => { const a = e.a + j * seg; const on = t >= a && (j === n - 1 || t < a + seg);
+      p.style.opacity = on ? 1 : 0; if (on) kb(p, io(t, a, a + seg), i + j, io(t, a, a + .4)); });
+    words($('.top', el), t, e.a + .15, .08, 70);
+  },
+  lista(el, e, t) {
+    words($('.lh', el), t, e.a + .1, .07, 60);
+    $$('.st', el).forEach((s, j) => {
+      const v = e.veus[j] || [e.a + .6 + j * .7, e.a + 1.2 + j * .7];
+      const p = io(t, v[0] - .2, v[0] + .25);
+      s.style.opacity = ease(p * 1.5);
+      s.style.transform = `translateX(${(1 - back(p)) * (j % 2 ? 160 : -160)}px)`;
+      s.classList.toggle('act', t >= v[0] - .2 && t < v[1] + .1);
+      const c = $('.ck', s), q = io(t, v[1] - .1, v[1] + .25);
+      c.style.opacity = q; c.style.transform = `scale(${.3 + .7 * back(q)}) rotate(${(1 - q) * -40}deg)`;
+    });
+  },
+  antesdespues(el, e, t, i) {
+    const d = e.b - e.a, m = e.a + d * .38;
+    const A = $('.ph.a', el), B = $('.ph.d', el);
+    A.style.opacity = 1; kb(A, io(t, e.a, m + .5), i, io(t, e.a, e.a + .5));
+    const p = inout(io(t, m, m + .55));
+    B.style.opacity = 1; B.style.clipPath = `inset(0 0 0 ${(1 - p) * 100}%)`;
+    kb(B, io(t, m, e.b), i + 1, io(t, m, m + .6));
+    const f = io(t, m - .02, m + .2); $('.flash', el).style.opacity = (f > 0 && f < 1) ? .55 * (1 - f) : 0;
+    const ca = $('.chip.ca', el), cd = $('.chip.cd', el);
+    pop(ca, t, e.a + .2, 40); if (t > m) ca.style.opacity = 1 - io(t, m, m + .3);
+    pop(cd, t, m + .35, 40);
+    words($('.top', el), t, e.a + .15, .08, 60);
+    el.style.transform = shake(t, m + .05, 12);
+  },
+  dato(el, e, t) {
+    pop($('.dk', el), t, e.a + .1, 30);
+    const n = $('.num', el), p = ease(io(t, e.a + .3, e.a + Math.min(1.8, (e.b - e.a) * .5)));
+    const v = (e.numero || 0) * p, dec = e.decimales || 0;
+    n.textContent = v.toFixed(dec).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const dn = $('.dn', el); dn.style.transform = `scale(${.7 + .3 * back(io(t, e.a + .25, e.a + .8))})`; dn.style.opacity = ease(io(t, e.a + .25, e.a + .5));
+    dn.style.transformOrigin = 'left center';
+    pop($('.dl', el), t, e.a + .9, 40); pop($('.dnota', el), t, e.a + 1.3, 20);
+  },
+  mapa(el, e, t) {
+    words($('.mt', el), t, e.a + .1, .08, 60);
+    const pins = $$('.pin', el), n = pins.length, a0 = e.a + .7, a1 = e.b - .8, step = n > 1 ? (a1 - a0) / (n - 1) : 0;
+    pins.forEach((g, j) => {
+      const a = a0 + j * step, p = io(t, a, a + .45);
+      g.style.opacity = ease(p * 1.5);
+      const ln = $('.ln', g);
+      if (ln) { ln.style.strokeDasharray = '1400'; ln.style.strokeDashoffset = 1400 * (1 - ease(io(t, a - .1, a + .4))); }
+      const dt = $('.dt', g); dt.style.transformBox = 'fill-box'; dt.style.transformOrigin = 'center';
+      dt.style.transform = `scale(${back(p)})`;
+      const rp = $('.rp', g), q = io(t, a + .1, a + .9);
+      rp.style.transformBox = 'fill-box'; rp.style.transformOrigin = 'center';
+      rp.style.transform = `scale(${1 + q * 2.6})`; rp.style.opacity = q > 0 && q < 1 ? 1 - q : 0;
+    });
+    const gl = $('.glow', el); if (gl) gl.style.opacity = .6 + .4 * Math.sin(t * 3);
+    $$('.ring', el).forEach((r, j) => { r.style.opacity = ease(io(t, e.a + .2 + j * .15, e.a + .7 + j * .15)); });
+  },
+  cierre(el, e, t) {
+    const lg = $('.endlogo', el), p = io(t, e.a + .05, e.a + .55);
+    lg.style.opacity = ease(p * 1.5); lg.style.transform = `scale(${.4 + .6 * back(p)}) rotate(${(1 - ease(p)) * -12}deg)`;
+    pop($('.endname', el), t, e.a + .3, 40);
+    pop($('.e1', el), t, e.a + .8, 30); pop($('.e2', el), t, e.a + 1.2, 30);
+    pop($('.e3', el), t, e.a + 1.6, 20); pop($('.e4', el), t, e.a + 1.8, 20);
+  },
+};
+
+let lastCap = '';
+function caption(t) {
+  let h = '';
+  const e = S.find(s => t >= s.a && t < s.b + TR) || S[S.length - 1];
+  const amagat = ['lista', 'cierre', 'mapa'].includes(e.tipo);
+  for (const l of L) {
+    if (amagat || t < l.a - .05 || t > l.b + .25) continue;
+    const ws = l.s.split(' '), tot = l.s.length; let acc = 0;
+    h = '<span class="box">' + ws.map(w => { const st = l.a + (acc / tot) * (l.b - l.a); acc += w.length + 1;
+      const fi = l.a + (acc / tot) * (l.b - l.a); const c = t >= fi ? 'on' : (t >= st ? 'now' : 'k');
+      return `<span class="${c}">${w.replace(/</g, '&lt;')}</span>`; }).join(' ') + '</span>';
+  }
+  const cap = $('#cap');
+  cap.style.top = e.tipo === 'dato' ? '1090px' : '1170px';
+  if (h !== lastCap) { cap.innerHTML = h; lastCap = h; }
+}
+
+window.render = function (t) {
+  S.forEach((e, i) => {
+    const el = document.getElementById('s' + i);
+    const fi = i === S.length - 1 ? TOT + 1 : e.b + TR;
+    if (t < e.a || t >= fi) { el.style.opacity = 0; el.style.zIndex = 0; return; }
+    el.style.zIndex = 10 + i;
+    // entrada: zoom «a través» (de més gran a la mida) i fosa ràpida
+    const p = io(t, e.a, e.a + TR);
+    el.style.opacity = i === 0 ? 1 : ease(p);
+    R[e.tipo](el, e, t, i);
+    const z = i === 0 ? 1 : 1.12 - .12 * ease(p);
+    el.style.transform = (el.style.transform && el.style.transform.startsWith('translate') ? el.style.transform + ' ' : '') + `scale(${z})`;
+  });
+  caption(t);
+  $('#bar').style.width = (100 * cl(t / TOT)) + '%';
+};

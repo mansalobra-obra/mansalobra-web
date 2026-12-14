@@ -12,7 +12,7 @@ const AREAS = {
   administracion: { nom: 'Admin' },
 };
 const NOM_AREA = { marketing: 'Marketing', clientes: 'Clientes', operaciones: 'Obras', administracion: 'Administración', general: 'General' };
-const NOM_TIPO = { blog: 'Artículo del blog', post: 'Instagram y Facebook', reel: 'Vídeo', carrusel: 'Carrusel (Instagram y Facebook)', historia: 'Historia' };
+const NOM_TIPO = { blog: 'Artículo del blog', post: 'Instagram y Facebook', reel: 'Reel (Instagram y Facebook)', carrusel: 'Carrusel (Instagram y Facebook)', historia: 'Historia' };
 const NOM_ESTADO = { pendiente: 'Pendiente', cambios: 'Cambios pedidos', aprobada: 'Aprobada', ejecutando: 'Publicando…', programada: 'Programada', publicada: 'Publicada', rechazada: 'Descartada', error: 'Error' };
 const PROXIMAMENTE = {
   clientes: ['Recordatorios para no dejar a nadie sin respuesta.'],
@@ -161,14 +161,17 @@ const pendientes = (area) => S.propuestas.filter((p) => p.estado === 'pendiente'
 function tarjeta(p, { completa = false } = {}) {
   const links = (p.enlaces || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.texto || 'Abrir')} ↗</a>`).join('');
   const decidible = p.estado === 'pendiente';
-  const esPost = ['post', 'carrusel'].includes(p.tipo);
+  const esPost = ['post', 'carrusel', 'reel'].includes(p.tipo);
   const prog = p.estado === 'programada' ? `<div class="comentario">🕒 Se publica sola el <b>${esc(fechaLarga(p.programada_para))}</b>${p.decidido_por ? ` · la programó ${esc(p.decidido_por)}` : ''}</div>
     <div class="acciones"><button class="btn line" data-prog="${p.id}" data-cuando="${esc(p.programada_para)}">Cambiar día u hora</button><button class="btn no" data-desprog="${p.id}">Quitar programación</button></div>` : '';
   const coment = p.comentario ? `<div class="comentario"><b>${esc(p.decidido_por || '')}:</b> ${esc(p.comentario)}</div>` : '';
   const res = p.resultado && ['publicada', 'error'].includes(p.estado) ? `<div class="comentario">${esc(p.resultado)}</div>` : '';
   const imgs = (p.contenido && p.contenido.imagenes) || [];
-  const galeria = imgs.length ? `<div class="galeria">${imgs.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Imagen ${i + 1} de ${imgs.length}" loading="lazy"></a>`).join('')}</div>` : '';
-  const texto = p.contenido && p.contenido.texto ? (completa || imgs.length
+  const vid = p.contenido && p.contenido.video;
+  const auto = decidible && p.programada_para ? `<div class="comentario auto">⏰ Si no dices nada, <b>se publica sola ${esc(fechaLarga(p.programada_para))}</b>. Si pides cambios o la descartas, no se publica.</div>` : '';
+  const video = vid ? `<video class="reel" controls playsinline preload="metadata" src="${esc(vid)}" ${p.contenido.portada ? `poster="${esc(p.contenido.portada)}"` : ''}></video>` : '';
+  const galeria = video + (imgs.length ? `<div class="galeria">${imgs.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Imagen ${i + 1} de ${imgs.length}" loading="lazy"></a>`).join('')}</div>` : '');
+  const texto = p.contenido && p.contenido.texto ? (completa || imgs.length || vid
     ? `<details class="comentario" ${completa ? 'open' : ''}><summary><b>Texto de la publicación</b></summary><div style="white-space:pre-wrap;margin-top:6px">${esc(p.contenido.texto)}</div></details>` : '') : '';
   const extra = galeria + texto;
   return `<article class="card" id="c-${p.id}">
@@ -177,9 +180,9 @@ function tarjeta(p, { completa = false } = {}) {
     <h4><a href="#p/${p.id}" style="color:inherit;text-decoration:none">${esc(p.titulo)}</a></h4>
     ${p.resumen ? `<p>${esc(p.resumen)}</p>` : ''}
     ${links ? `<div class="links">${links}</div>` : ''}
-    ${extra}${coment}${res}${prog}
+    ${extra}${auto}${coment}${res}${prog}
     ${decidible ? `<div class="acciones">
-      <button class="btn ok" data-d="aprobada" data-id="${p.id}">✅ Publicar</button>
+      <button class="btn ok" data-d="aprobada" data-id="${p.id}">✅ ${p.programada_para ? 'Publicar ya' : 'Publicar'}</button>
       ${esPost ? `<button class="btn line" data-prog="${p.id}">🕒 Programar</button>` : ''}
       <button class="btn cambio" data-d="cambios" data-id="${p.id}">✏️ Cambios</button>
       <button class="btn no" data-d="rechazada" data-id="${p.id}">❌ Descartar</button></div>` : ''}

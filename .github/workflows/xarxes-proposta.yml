@@ -1,5 +1,7 @@
-# Quan l'agent de xarxes puja una branca social/*, la publicació (imatges + text) apareix a l'app per aprovar-la.
-# En aprovar-la, la funció «social» la publica a Instagram i a Facebook.
+# Quan l'agent de xarxes puja una branca social/*, la publicació apareix a l'app per aprovar-la.
+# - Si la carpeta té reel.json, aquí es munta el vídeo (veu, subtítols, animació) i es desa a la mateixa branca.
+# - Si té post.json, són imatges (les fa l'agent amb social/generar.py).
+# En aprovar-la (o a l'hora d'auto_publicar si ningú diu res), la funció «social» la publica a Instagram i a Facebook.
 name: Xarxes · proposta a l'app
 
 on:
@@ -7,42 +9,99 @@ on:
     branches: ['social/**']
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
+
+concurrency:
+  group: xarxes-${{ github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   proposta:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Quina publicació és
+        id: quina
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import subprocess, pathlib
+          canv = subprocess.run(["git", "diff", "--name-only", "origin/main...HEAD", "--", "social/posts"],
+                                capture_output=True, text=True, check=True).stdout.split()
+          carpetes = sorted({str(pathlib.Path(f).parent) for f in canv
+                             if pathlib.Path(f).parent.joinpath("post.json").exists() or pathlib.Path(f).parent.joinpath("reel.json").exists()})
+          if not carpetes: raise SystemExit("No hi ha cap publicació nova en aquesta branca")
+          d = pathlib.Path(carpetes[-1])
+          print(f"carpeta={d}")
+          print(f"reel={'1' if (d / 'reel.json').exists() else '0'}")
+          PY
+      - name: Eines per muntar el vídeo
+        if: steps.quina.outputs.reel == '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q "sherpa-onnx==1.12.40" soundfile scipy numpy pillow playwright
+          python3 -m playwright install --with-deps chromium > /dev/null
+      - name: Veus (memòria cau)
+        if: steps.quina.outputs.reel == '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mansalobra-veus
+          key: veus-v1
+      - name: Muntar el Reel
+        if: steps.quina.outputs.reel == '1'
+        env:
+          CARPETA: ${{ steps.quina.outputs.carpeta }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 social/reel/reel.py "$CARPETA"
+          git config user.name "Mans a l'Obra"
+          git config user.email "reformesmansalobra@gmail.com"
+          git add -f "$CARPETA/reel.mp4" "$CARPETA/portada.jpg"
+          git commit -qm "Reel muntat: $CARPETA" || true
+          git push -q origin "HEAD:$RAMA"
       - name: Enviar a l'app
         env:
           RAMA: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
+          CARPETA: ${{ steps.quina.outputs.carpeta }}
         run: |
           set -euo pipefail
-          python3 - <<'PY' > propuesta.json
-          import json, os, subprocess, pathlib
-          canv = subprocess.run(["git", "diff", "--name-only", "origin/main...HEAD", "--", "social/posts"],
-                                capture_output=True, text=True, check=True).stdout.split()
-          carpetas = sorted({str(pathlib.Path(f).parent) for f in canv if pathlib.Path(f).parent.joinpath("post.json").exists()})
-          if not carpetas: raise SystemExit("No hi ha cap publicació nova en aquesta branca")
-          d = pathlib.Path(carpetas[-1])
-          post = json.loads((d / "post.json").read_text(encoding="utf-8"))
-          imgs = sorted(d.glob("*.jpg"), key=lambda f: int(f.stem) if f.stem.isdigit() else 99)
-          if not imgs: raise SystemExit("Falten les imatges .jpg (executa social/generar.py)")
+          SHA=$(git rev-parse HEAD)
+          SHA="$SHA" python3 - <<'PY' > propuesta.json
+          import json, os, pathlib
+          d = pathlib.Path(os.environ["CARPETA"])
           base = f"https://raw.githubusercontent.com/mansalobra-obra/mansalobra-web/{os.environ['SHA']}/"
-          urls = [base + str(f) for f in imgs]
-          texto = post.get("texto", "")
-          print(json.dumps({
-              "area": "marketing", "tipo": "post", "clave": os.environ["RAMA"], "agente": "xarxes",
-              "titulo": post.get("titulo") or texto.split("\n")[0][:120],
-              "resumen": post.get("resumen") or texto.split("\n")[0][:300],
-              "enlaces": [],
-              "contenido": {"rama": os.environ["RAMA"], "carpeta": str(d), "imagenes": urls, "texto": texto},
-          }, ensure_ascii=False))
+          if (d / "reel.json").exists():
+              r = json.loads((d / "reel.json").read_text(encoding="utf-8"))
+              if not (d / "reel.mp4").exists(): raise SystemExit("No s'ha pogut muntar el vídeo")
+              texto = r.get("texto", "")
+              out = {
+                  "area": "marketing", "tipo": "reel", "clave": os.environ["RAMA"], "agente": "xarxes",
+                  "titulo": r.get("titulo") or texto.split("\n")[0][:120],
+                  "resumen": r.get("resumen") or texto.split("\n")[0][:300],
+                  "enlaces": [], "auto_publicar": r.get("auto_publicar"),
+                  "contenido": {"rama": os.environ["RAMA"], "carpeta": str(d), "video": base + str(d / "reel.mp4"),
+                                "portada": base + str(d / "portada.jpg"), "texto": texto, "idioma": r.get("idioma"),
+                                "clase": r.get("clase")},
+              }
+          else:
+              post = json.loads((d / "post.json").read_text(encoding="utf-8"))
+              imgs = sorted(d.glob("*.jpg"), key=lambda f: int(f.stem) if f.stem.isdigit() else 99)
+              imgs = [f for f in imgs if f.stem.isdigit()]
+              if not imgs: raise SystemExit("Falten les imatges .jpg (executa social/generar.py)")
+              texto = post.get("texto", "")
+              out = {
+                  "area": "marketing", "tipo": "post", "clave": os.environ["RAMA"], "agente": "xarxes",
+                  "titulo": post.get("titulo") or texto.split("\n")[0][:120],
+                  "resumen": post.get("resumen") or texto.split("\n")[0][:300],
+                  "enlaces": [], "auto_publicar": post.get("auto_publicar"),
+                  "contenido": {"rama": os.environ["RAMA"], "carpeta": str(d), "imagenes": [base + str(f) for f in imgs], "texto": texto},
+              }
+          print(json.dumps(out, ensure_ascii=False))
           PY
           cat propuesta.json
           TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \

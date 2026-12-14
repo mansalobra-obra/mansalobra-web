@@ -4,6 +4,13 @@ import { admin, cors, esGithubActions, json } from "../_shared/comun.ts";
 
 const AREAS = ["marketing", "clientes", "operaciones", "administracion"];
 
+function autoHora(v: unknown): string | null {
+  if (!v) return null;
+  const d = new Date(String(v));
+  if (isNaN(d.getTime()) || d.getTime() < Date.now() + 10 * 60000) return null;
+  return d.toISOString();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (!(await esGithubActions(req))) return json({ error: "NO_AUTORIZADO" }, 401);
@@ -20,6 +27,9 @@ Deno.serve(async (req) => {
       contenido: b.contenido ?? {},
       enlaces: Array.isArray(b.enlaces) ? b.enlaces : [],
       agente: b.agente ?? null,
+      // Hora a la qual es publica sola si ningú diu res (reels: normalment les 19:00).
+      // Si ja ha passat (o falten menys de 10 minuts), no es publica sola.
+      programada_para: autoHora(b.auto_publicar),
     };
     if (fila.clave) {
       const { data: viva } = await db.from("propuestas").select("id,estado")
