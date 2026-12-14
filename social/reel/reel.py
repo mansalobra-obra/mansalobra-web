@@ -16,7 +16,7 @@ import voz  # noqa: E402
 
 FPS, W, H = 30, 1080, 1920
 TIPOS = {"gancho", "fotos", "lista", "antesdespues", "dato", "mapa", "cierre"}
-MINIMS = {"gancho": 2.6, "fotos": 2.4, "lista": 3.0, "antesdespues": 4.2, "dato": 3.0, "mapa": 5.0, "cierre": 3.6}
+MINIMS = {"gancho": 2.6, "fotos": 2.4, "lista": 3.0, "antesdespues": 5.4, "dato": 3.0, "mapa": 5.0, "cierre": 3.6}
 
 # Pobles on treballem (lat, lon) i com s'escriuen
 POBLES = {
@@ -130,7 +130,7 @@ def munta(carpeta):
         w = so_whoosh(int(.42 * SR)); s = int(max(0, e["a"] - .2) * SR); so[s:s + len(w)] += w[: len(so) - s]
     for e in escenes:
         if e["tipo"] == "antesdespues":
-            w = so_whoosh(int(.3 * SR), .08); s = int((e["a"] + (e["b"] - e["a"]) * .38) * SR); so[s:s + len(w)] += w[: len(so) - s]
+            w = so_whoosh(int(.3 * SR), .08); s = int((e["a"] + min(1.6, (e["b"] - e["a"]) * .32)) * SR); so[s:s + len(w)] += w[: len(so) - s]
     so = so / max(1e-6, np.abs(so).max()) * 0.92
 
     # 3) Pàgina animada

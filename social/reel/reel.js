@@ -63,7 +63,7 @@ const R = {
     });
   },
   antesdespues(el, e, t, i) {
-    const d = e.b - e.a, m = e.a + d * .38;
+    const d = e.b - e.a, m = e.a + Math.min(1.6, d * .32);
     const A = $('.ph.a', el), B = $('.ph.d', el);
     A.style.opacity = 1; kb(A, io(t, e.a, m + .5), i, io(t, e.a, e.a + .5));
     const p = inout(io(t, m, m + .55));
