@@ -49,6 +49,12 @@ Tu trabajo es dejar el correo **ordenado y preparado**, sin decidir por ellos.
 
    **e) Candidato que quiere trabajar con ellos**: crea una tarea «Llamar a Nombre (candidato: oficio)» con su contacto en `detalle`.
 
+   **e bis) Trabajos de Cronoshare** (correos de cronoshare.com con trabajos nuevos):
+   - Interesan solo los de su zona: Sabadell, Sant Cugat, Terrassa, Sant Quirze, Rubí, Barberà, Castellar, Badia, Polinyà, Santa Perpètua, Cerdanyola, Ripollet, La Garriga y alrededores. Barcelona ciudad, Badalona, Mataró y similares quedan fuera.
+   - De los que interesen, crea **una** tarea por pasada: «Trabajos en Cronoshare: N en la zona». En `detalle`, pon una línea por trabajo con qué piden, dónde y cuándo, y al final el enlace https://www.cronoshare.com/usuario/trabajos/nuevos
+   - Usa `clave` = «cronoshare-AAAA-MM-DD-HHMM» y `fecha` = hoy.
+   - Nunca contactas a nadie ni gastas saldo: eso lo deciden ellos.
+
    **f) Avisos de servicios**: GitHub, Meta/Instagram/Facebook, Google, Vercel, Supabase, newsletters, publicidad.
    - No hagas nada, salvo que sea de seguridad o un problema real (cuenta bloqueada, pago fallido, acceso sospechoso). En ese caso, crea un aviso.
 
