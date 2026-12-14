@@ -1,5 +1,15 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
+- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Abans i després a Castellar del Vallès (1/2): la cuina» · rama social/2026-12-19-cuina-castellar
+  - Comentario de David: digues que el client va demanar reforma super low cost i ens vam adaptar
+- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Antes y después en Castellar del Vallès (2/2): el friso en blanco» · rama social/2026-12-20-friso-castellar
+  - Comentario de David: di que el cliente pidió que fuera reforma super low cost
+- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Abans i després a Sabadell (4/5): l'obra pas a pas» · rama social/2026-12-17-reforma-pas-a-pas-sabadell
+- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Antes y después en Sabadell (5/5): los detalles» · rama social/2026-12-18-reforma-detalles-sabadell
+- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Antes y después en Sabadell (3/5): el baño» · rama social/2026-12-16-reforma-bany-sabadell
+- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Abans i després a Sabadell (2/5): la cuina» · rama social/2026-12-15-reforma-cuina-sabadell
+- 2026-12-14 · PUBLICADA · «Antes y después en Sabadell (1/5): el salón» · rama social/2026-12-14-reforma-pis
+- 2026-12-14 · PUBLICADA · «Cómo es la visita gratis: qué miramos y qué te llevas» · rama social/2026-12-14-visita-gratis
 - 2026-12-13 · PUBLICADA · «¿Cuánto cuesta poner tarima? Desde 40 €/m², según la calidad» · rama social/2026-12-14-tarima-laminada
 
 ## Encargos del equipo desde la app (se hacen al momento; esto es para que lo sepas)
