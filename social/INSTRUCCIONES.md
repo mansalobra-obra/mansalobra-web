@@ -38,7 +38,9 @@ Cuando el equipo pide **Cambios** en una publicación o te hace un **encargo** d
     {"tipo": "lista", "kicker": "Antes de decidir", "titulo": "Lo que cambia el precio", "items": [["Mover el desagüe"], ["Mampara", "", "nota opcional"], ["Pintura", "1.800 €"]], "texto": "Te lo explicamos en la visita."},
     {"tipo": "pasos", "titulo": "Cómo trabajamos", "pasos": [["Calcula o escríbenos", "Precio orientativo en 5 minutos."], ["Visita gratis", "Sin compromiso."]]},
     {"tipo": "etiquetas", "titulo": "Dónde trabajamos", "etiquetas": ["Sant Cugat", "Sabadell"], "destacadas": 2, "texto": "Y alrededores."},
-    {"tipo": "texto", "kicker": "Consejo", "titulo": "Decide todo *antes* de empezar", "texto": "…"}
+    {"tipo": "texto", "kicker": "Consejo", "titulo": "Decide todo *antes* de empezar", "texto": "…"},
+    {"tipo": "antesdespues", "kicker": "La cocina", "titulo": "Roble, azul y una *barra*", "antes": "social/fotos/<obra>/antes-2.jpg", "despues": "social/fotos/<obra>/despues-2.jpg"},
+    {"tipo": "foto", "foto": "social/fotos/<obra>/proceso/x.jpg", "etiqueta": "Durante la obra", "titulo": "Primero, *abrir* espacio", "texto": "Una o dos frases."}
   ],
   "texto": "Texto de la publicación (pie) con las dos lenguas y hashtags"
 }
@@ -47,6 +49,7 @@ Cuando el equipo pide **Cambios** en una publicación o te hace un **encargo** d
 - `*palabra*` sale en color de acento (úsalo en 1–2 palabras del título) y `**palabra**` en negrita. Cada diapositiva puede llevar su propio `"fondo"`.
 - 1 a 5 diapositivas. La primera tiene que enganchar sola en la cuadrícula: pregunta concreta o cifra grande.
 - Títulos cortos (mejor menos de 40 caracteres). Si no cabe, el generador avisa.
+- `antesdespues` y `foto` solo con fotos reales de `social/fotos/` (ruta desde la raíz del repo). En `antesdespues` el título tiene que caber en una línea.
 
 ## El texto (pie)
 

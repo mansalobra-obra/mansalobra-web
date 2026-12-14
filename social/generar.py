@@ -23,6 +23,27 @@ def t(s):
 def logo(c, d):
     return f'<svg viewBox="0 0 64 64"><polyline points="13,49 13,25 22.5,15.5 32,25 41.5,15.5 51,25 51,49" fill="none" stroke="{c}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="27" y="35" width="10" height="14" rx="1.5" fill="{d}"/></svg>'
 
+def img(ruta):
+    """Foto del repo (ruta relativa a l'arrel) com a data URI, perquè la pàgina no depengui de fitxers."""
+    f = ARREL / ruta
+    if not f.exists(): raise SystemExit(f"No trobo la foto {ruta}")
+    return "data:image/jpeg;base64," + base64.b64encode(f.read_bytes()).decode()
+
+def foto(s, fg):
+    """Diapositiva de foto a pantalla completa: etiqueta a dalt i títol/text a baix."""
+    et = f'<span class="chip">{t(s.get("etiqueta"))}</span>' if s.get("etiqueta") else ""
+    tit = f'<h2>{t(s.get("titulo"))}</h2>' if s.get("titulo") else ""
+    tx = f'<p>{t(s.get("texto"))}</p>' if s.get("texto") else ""
+    return f'<div class="ph" style="background-image:url({img(s["foto"])})"></div><div class="grad"></div>{et}<div class="cap">{tit}{tx}</div>'
+
+def antesdespues(s):
+    """Dues fotos una sota l'altra amb ANTES / DESPUÉS i un títol a dalt."""
+    k = f'<div class="k">{t(s.get("kicker"))}</div>' if s.get("kicker") else ""
+    a, d = s.get("rotulos", ["Antes", "Después"])
+    return (f'<div class="adt">{k}<h1 class="s">{t(s.get("titulo", ""))}</h1></div>'
+            f'<div class="ad a" style="background-image:url({img(s["antes"])})"><span class="chip">{t(a)}</span></div>'
+            f'<div class="ad d" style="background-image:url({img(s["despues"])})"><span class="chip on">{t(d)}</span></div>')
+
 def cos(s):
     k = f'<div class="k">{t(s.get("kicker"))}</div>' if s.get("kicker") else ""
     tit = s.get("titulo", "")
@@ -50,6 +71,11 @@ def pagina(fons, s, n, total):
     b, fg, ac, mu, ln = COL[fons]
     cnt = f'<span class="cnt">{n}/{total}</span>' if total > 1 else ""
     on_txt = '#1F2B33' if fons != 'crema' else '#fff'
+    tipo = s.get("tipo", "portada")
+    if tipo == "foto": body = foto(s, fg)
+    elif tipo == "antesdespues": body = antesdespues(s)
+    else: body = cos(s)
+    fotoclass = ' class="fotoslide"' if tipo == "foto" else ''
     return f"""<html><head><meta charset="utf-8"><style>{FONTS}
 *{{margin:0;box-sizing:border-box}}body{{width:1080px;height:1350px;background:{b};color:{fg};font-family:D;position:relative;overflow:hidden}}
 .in{{position:absolute;left:96px;right:96px;top:140px;bottom:190px}}
@@ -65,7 +91,17 @@ li:last-child{{border-bottom:2px solid {ln}}} li b{{font:800 40px B;color:{ac};w
 .tagz{{display:flex;flex-wrap:wrap;gap:16px;margin-top:44px}} .tagz span{{font:700 38px D;padding:16px 26px;border-radius:999px;background:{ln};color:{fg}}} .tagz span.on{{background:{ac};color:{on_txt}}}
 .foot{{position:absolute;left:96px;right:96px;bottom:84px;display:flex;align-items:center;gap:18px;font:700 32px D;color:{mu}}}
 .foot svg{{width:58px;height:58px}} .foot .w{{margin-left:auto}} .cnt{{font:700 28px D;color:{mu};margin-left:28px}}
-</style></head><body>{cos(s)}
+.ph{{position:absolute;inset:0;background-size:cover;background-position:center}}
+.grad{{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to top,rgba(20,28,33,.92) 0%,rgba(20,28,33,.72) 45%,rgba(20,28,33,0) 100%)}}
+.chip{{position:absolute;top:64px;left:64px;font:800 30px D;letter-spacing:2px;text-transform:uppercase;background:#F6F1E9;color:#1F2B33;padding:14px 22px;border-radius:12px}}
+.chip.on{{background:{ac};color:#fff}}
+.cap{{position:absolute;left:84px;right:84px;bottom:190px;color:#fff}} .cap h2{{font:800 74px/1.02 B;letter-spacing:-2px}} .cap h2 em{{font-style:normal;color:#E0A93B}}
+.cap p{{font:400 36px/1.38 D;color:#E8ECEE;margin-top:22px}} .cap p b{{color:#fff}}
+.fotoslide .foot{{color:#E8ECEE}}
+.adt{{position:absolute;left:84px;right:84px;top:70px}} .adt .k{{margin-bottom:12px}}
+.ad{{position:absolute;left:0;right:0;background-size:cover;background-position:center}} .ad .chip{{top:28px;left:40px}}
+.ad.a{{top:300px;height:440px}} .ad.d{{top:750px;height:440px}}
+</style></head><body{fotoclass}>{body}
 <div class="foot">{logo(fg if fons != 'crema' else '#B4462A', '#E0A93B')}<span>Mans a l'Obra</span>{cnt}<span class="w">mansalobra.com</span></div></body></html>"""
 
 async def main(carpeta):
@@ -80,7 +116,9 @@ async def main(carpeta):
         for n, s in enumerate(slides, 1):
             await pg.set_content(pagina(s.get("fondo", fons), s, n, len(slides)))
             await pg.evaluate("document.fonts.ready"); await pg.wait_for_timeout(150)
-            sobra = await pg.evaluate("(()=>{const i=document.querySelector('.in');return i.scrollHeight-i.clientHeight})()")
+            sobra = await pg.evaluate("""(()=>{const i=document.querySelector('.in');if(i)return i.scrollHeight-i.clientHeight;
+              const c=document.querySelector('.cap');if(c){const r=c.getBoundingClientRect();return r.top<260?260-r.top:0}
+              const h=document.querySelector('.adt');if(h){const r=h.getBoundingClientRect();return r.bottom>290?r.bottom-290:0}return 0})()""")
             if sobra > 2: raise SystemExit(f"La diapositiva {n} no cap: sobren {sobra}px. Escurça el text.")
             await pg.screenshot(path=str(d / f"{n}.jpg"), type="jpeg", quality=90)
         await b.close()

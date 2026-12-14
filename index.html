@@ -250,7 +250,8 @@ nav a:hover{background:var(--arena)}
 .works .grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(28px,5vw,64px);align-items:center}
 .works .grid>div>p{color:var(--suave);max-width:28em}
 .ba{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:4/3;background:var(--arena);touch-action:pan-y;user-select:none}
-.ba svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ba svg,.ba img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.bat{display:flex;gap:8px;margin-top:12px}.bat button{flex:1;font:700 15px/1 'DM Sans',sans-serif;padding:12px;border-radius:10px;border:2px solid var(--linea);background:transparent;color:var(--tinta);cursor:pointer;min-height:44px}.bat button[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--crema)}
 .ba .after{clip-path:inset(0 0 0 var(--x,50%))}
 .ba .tag{position:absolute;top:14px;background:var(--crema);font:700 13px/1 'DM Sans',sans-serif;letter-spacing:.06em;padding:8px 10px;border-radius:6px;pointer-events:none}
 .ba .t1{left:14px}.ba .t2{right:14px}
@@ -264,28 +265,20 @@ nav a:hover{background:var(--arena)}
   <div class="grid">
     <div>
       <h2 data-t="o0">Abans i després</h2>
-      <p style="margin-top:18px" data-t="o0d">Arrossega la línia per veure el canvi. Fem les fotos des del mateix lloc i amb la mateixa llum, perquè vegis exactament què ha canviat.</p>
-      <p class="note" data-t="o0n">Il·lustració de mostra: aquí hi aniran les fotos de les vostres obres.</p>
+      <p style="margin-top:18px" data-t="o0d">Arrossega la línia per veure el canvi. Són fotos reals d’una obra nostra.</p>
+      <p class="note" data-t="o0n">Reforma d’un pis sencer: vam unir la sala i el menjador, i vam fer la cuina i el bany nous. Ho vam fer tot nosaltres.</p>
     </div>
-    <div class="ba" id="ba" style="--x:50%">
-      <svg viewBox="0 0 800 600" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-        <rect width="800" height="600" fill="#c9bfa8"/><rect x="0" y="470" width="800" height="130" fill="#8f8574"/>
-        <g stroke="#7d7363" stroke-width="3"><line x1="0" y1="520" x2="800" y2="520"/><line x1="0" y1="565" x2="800" y2="565"/><line x1="120" y1="470" x2="120" y2="600"/><line x1="320" y1="470" x2="320" y2="600"/><line x1="520" y1="470" x2="520" y2="600"/><line x1="720" y1="470" x2="720" y2="600"/></g>
-        <rect x="0" y="455" width="800" height="16" fill="#a39880"/><rect x="470" y="110" width="220" height="250" fill="#b8b6a6" stroke="#8e8775" stroke-width="10"/><line x1="580" y1="110" x2="580" y2="360" stroke="#8e8775" stroke-width="8"/>
-        <polyline points="150,60 170,130 155,190 185,260" fill="none" stroke="#9b917c" stroke-width="4"/><ellipse cx="320" cy="140" rx="70" ry="42" fill="#b9ae95"/>
-        <rect x="90" y="330" width="230" height="125" fill="#7b6f5c"/><rect x="100" y="345" width="210" height="10" fill="#6a5f4e"/>
-      </svg>
-      <svg class="after" viewBox="0 0 800 600" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-        <rect width="800" height="600" fill="#F6F1E9"/><rect x="0" y="470" width="800" height="130" fill="#c99a63"/>
-        <g stroke="#b68650" stroke-width="3"><line x1="0" y1="510" x2="800" y2="510"/><line x1="0" y1="555" x2="800" y2="555"/><line x1="200" y1="470" x2="200" y2="510"/><line x1="460" y1="510" x2="460" y2="555"/><line x1="660" y1="470" x2="660" y2="510"/><line x1="90" y1="555" x2="90" y2="600"/><line x1="560" y1="555" x2="560" y2="600"/></g>
-        <rect x="0" y="455" width="800" height="16" fill="#fff"/><rect x="470" y="110" width="220" height="250" fill="#cfe3ec" stroke="#fff" stroke-width="10"/><line x1="580" y1="110" x2="580" y2="360" stroke="#fff" stroke-width="8"/>
-        <rect x="90" y="330" width="230" height="125" rx="8" fill="#1F2B33"/><rect x="104" y="346" width="96" height="94" rx="4" fill="#2b3a44"/><rect x="210" y="346" width="96" height="94" rx="4" fill="#2b3a44"/>
-        <rect x="130" y="280" width="34" height="50" rx="6" fill="#B4462A"/><circle cx="147" cy="268" r="20" fill="#6f8f5a"/><rect x="250" y="296" width="44" height="34" rx="4" fill="#E0A93B"/>
-        <line x1="380" y1="0" x2="380" y2="120" stroke="#1F2B33" stroke-width="3"/><path d="M350 120h60l-10 30h-40z" fill="#B4462A"/>
-      </svg>
-      <span class="tag t1" data-t="tb">ABANS</span><span class="tag t2" data-t="ta">DESPRÉS</span>
-      <input type="range" min="0" max="100" value="50" id="bar" aria-label="Comparar abans i després">
-      <span class="knob"></span>
+    <div>
+      <div class="ba" id="ba" style="--x:50%">
+        <img id="ba-a" src="/img/obres/ba-salon-antes.jpg" alt="Sala d'estar abans de la reforma: terra vell i parets per arreglar" width="1200" height="900" loading="lazy">
+        <img id="ba-d" class="after" src="/img/obres/ba-salon-despues.jpg" alt="La mateixa sala després de la reforma: espai obert amb parquet laminat i paret de fusta" width="1200" height="900" loading="lazy">
+        <span class="tag t1" data-t="tb">ABANS</span><span class="tag t2" data-t="ta">DESPRÉS</span>
+        <input type="range" min="0" max="100" value="50" id="bar" aria-label="Comparar abans i després">
+        <span class="knob"></span>
+      </div>
+      <div class="bat" role="group" aria-label="Estança">
+        <button type="button" data-ba="salon" aria-pressed="true" data-t="bs">Sala</button><button type="button" data-ba="cocina" aria-pressed="false" data-t="bc">Cuina</button><button type="button" data-ba="bano" aria-pressed="false" data-t="bb">Bany</button>
+      </div>
     </div>
   </div>
 </section>
@@ -535,7 +528,7 @@ const T = {
   w0:'Aquí, una foto vuestra en la obra',w1:'Somos Llorenç y David',w2:'Somos vecinos de Sabadell y llevamos más de 10 años en el sector de las reformas. Ahora nos hemos juntado para liderar este nuevo proyecto.',
   s0:'Qué hacemos y cuánto cuesta',s0d:'Lo hacemos todo nosotros, desde una reforma integral hasta el trabajo más pequeño. Estos son precios de partida; para tu caso, haz el cálculo o pídenos la visita.',s9:'Precios orientativos, IVA no incluido. El precio final depende del estado de la vivienda y de los materiales que elijas.',
   c0:'De la primera foto a la llave, sabiendo siempre qué pagas.',c1:'Calcula o escríbenos',c1d:'Haz el cálculo aquí o mándanos unas fotos por WhatsApp. Te contestamos rápido, normalmente el mismo día.',c2:'Visita gratis',c2d:'Vamos a verlo, tomamos medidas y ajustamos el precio orientativo a tu obra real.',c3:'Presupuesto detallado',c3d:'En pocos días, partida por partida, con la fecha de inicio y la fecha de entrega.',c4:'Obra y entrega',c4d:'Una persona de contacto durante toda la obra. Al acabar, lo dejamos limpio y lo revisamos contigo.',
-  o0:'Antes y después',o0d:'Arrastra la línea para ver el cambio. Hacemos las fotos desde el mismo sitio y con la misma luz, para que veas exactamente qué ha cambiado.',o0n:'Ilustración de muestra: aquí irán las fotos de vuestras obras.',tb:'ANTES',ta:'DESPUÉS',
+  o0:'Antes y después',o0d:'Arrastra la línea para ver el cambio. Son fotos reales de una obra nuestra.',o0n:'Reforma de un piso entero: unimos el salón y el comedor, e hicimos la cocina y el baño nuevos. Lo hicimos todo nosotros.',bs:'Salón',bc:'Cocina',bb:'Baño',tb:'ANTES',ta:'DESPUÉS',
   z0:'Reformas en Sant Cugat, Sabadell y La Garriga',z0d:'Aquí es donde trabajamos sobre todo, y también en los pueblos de alrededor. Si estás un poco más lejos, pregúntanos igualmente.',zc:'Pisos y casas en todo Sant Cugat, también en Valldoreix, Mira-sol y La Floresta: desde pintar hasta reformas integrales.',zs:'Somos de aquí. Reformas, baños, cocinas y trabajos pequeños en todos los barrios de la ciudad.',zg:'Casas y pisos en La Garriga y el Vallès Oriental, con el mismo presupuesto detallado y la fecha por escrito.',
   f0:'Preguntas que nos hacen a menudo',
   q6:'¿El precio de la calculadora es el definitivo?',a6:'No, es orientativo: te sirve para saber por dónde irá. En la visita vemos el estado real de la vivienda y los materiales que quieres, y te damos el presupuesto detallado.',
@@ -724,6 +717,10 @@ const onScroll=()=>{hd.classList.toggle('down',scrollY>8);const past=calcEl.getB
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 const ba=document.getElementById('ba'),bar=document.getElementById('bar');
 bar.addEventListener('input',()=>ba.style.setProperty('--x',bar.value+'%'));
+document.querySelectorAll('[data-ba]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.ba;document.querySelectorAll('[data-ba]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const A={salon:['Sala d’estar abans de la reforma','Salón antes de la reforma'],cocina:['Cuina abans de la reforma, amb l’enderroc fet','Cocina antes de la reforma, con el derribo hecho'],bano:['Bany antic abans de la reforma','Baño antiguo antes de la reforma']},
+  D={salon:['La mateixa sala després: espai obert amb terra laminat','El mismo salón después: espacio abierto con suelo laminado'],cocina:['Cuina nova amb taulell i marc de roure i barra','Cocina nueva con encimera y marco de roble y barra'],bano:['Bany nou amb mosaic gris, vàter suspès i lavabo amb aixeta negra','Baño nuevo con mosaico gris, inodoro suspendido y lavabo con grifo negro']};
+  const i=lang==='es'?1:0,a=document.getElementById('ba-a'),d=document.getElementById('ba-d');a.src='/img/obres/ba-'+k+'-antes.jpg';d.src='/img/obres/ba-'+k+'-despues.jpg';a.alt=A[k][i];d.alt=D[k][i];bar.value=50;ba.style.setProperty('--x','50%');}));
 document.querySelectorAll('.q button').forEach(b=>b.addEventListener('click',()=>{const q=b.parentElement,o=!q.classList.contains('open');q.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}));
 document.querySelectorAll('[data-dlg]').forEach(b=>b.addEventListener('click',()=>{const d=document.getElementById(b.dataset.dlg);if(d.showModal)d.showModal();else d.setAttribute('open','')}));
 document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.x').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close()})});
