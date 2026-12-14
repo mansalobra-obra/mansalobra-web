@@ -18,8 +18,8 @@
 
 ## Publicacions (cadascuna per separat; idea: «sense obra gran també es nota»)
 
-1. La cuina: antesdespues 1 + foto despues-1b + portada final. Pendent.
-2. Frisat en blanc: antesdespues 2 (menjador) + antesdespues 3 (habitació) + portada final. Pendent.
+1. La cuina — FETA (social/2026-12-19-cuina-castellar)
+2. Frisat en blanc — FETA (social/2026-12-20-friso-castellar)
 3. El bany: quan arribi la foto acabada.
 
 usada: no
