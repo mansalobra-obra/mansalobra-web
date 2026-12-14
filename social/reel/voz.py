@@ -1,13 +1,14 @@
 """Voz en off per als Reels (sense serveis de pagament).
 
-Castellà: Kokoro (veu «ef_dora»). Català: Piper «upc_ona». Els models es baixen de les
+Castellà d'Espanya: Piper «sharvard» (veu de dona). Català: Piper «upc_ona».
+Res de veus llatines: David (14/12/2026) «No quiero voz latina». Els models es baixen de les
 releases de GitHub de sherpa-onnx la primera vegada i es guarden a ~/.cache/mansalobra-veus.
 """
 import os, pathlib, subprocess, tarfile, numpy as np
 
 CACHE = pathlib.Path(os.environ.get("VEUS_DIR", pathlib.Path.home() / ".cache" / "mansalobra-veus"))
 URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/{}.tar.bz2"
-MODELS = {"es": "kokoro-multi-lang-v1_0", "ca": "vits-piper-ca_ES-upc_ona-medium"}
+MODELS = {"es": "vits-piper-es_ES-sharvard-medium", "ca": "vits-piper-ca_ES-upc_ona-medium"}
 # Com s'han de llegir algunes paraules (la veu castellana no sap català)
 PRONUNCIA = {"es": {"Mans a l'Obra": "Mans a lobra", "Mans a l’Obra": "Mans a lobra", "Vallès": "Vallés", "l'Obra": "lobra"}, "ca": {}}
 
@@ -34,11 +35,10 @@ def motor(idioma):
         return _tts[idioma]
     d = baixa(MODELS[idioma])
     if idioma == "es":
-        m = sherpa_onnx.OfflineTtsModelConfig(kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
-            model=str(d / "model.onnx"), voices=str(d / "voices.bin"), tokens=str(d / "tokens.txt"),
-            data_dir=str(d / "espeak-ng-data"), dict_dir=str(d / "dict"),
-            lexicon=f"{d / 'lexicon-us-en.txt'},{d / 'lexicon-zh.txt'}", lang="es"), num_threads=2)
-        cfg = dict(sid=28, speed=1.05)
+        m = sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(
+            model=str(d / "es_ES-sharvard-medium.onnx"), tokens=str(d / "tokens.txt"),
+            data_dir=str(d / "espeak-ng-data")), num_threads=2)
+        cfg = dict(sid=1, speed=1.0)  # 1 = dona
     else:
         m = sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(
             model=str(d / "ca_ES-upc_ona-medium.onnx"), tokens=str(d / "tokens.txt"),

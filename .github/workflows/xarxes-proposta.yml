@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/mansalobra-veus
-          key: veus-v1
+          key: veus-v2
       - name: Muntar el Reel
         if: steps.quina.outputs.reel == '1'
         env:

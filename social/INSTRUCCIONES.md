@@ -65,7 +65,7 @@ Cuando el equipo pide **Cambios** o hace un **encargo** desde la app, el sistema
 - **Movimiento**: el motor ya hace zooms, cortes, barridos y rótulos animados. Tú pon **varias fotos** en `gancho` y `fotos` (2–3 por escena, cambian solas) para que haya ritmo; no dejes una sola foto más de 3 segundos.
 - `titulo` de cada escena: muy corto (máximo ~28 caracteres), `*palabra*` en color. Es lo que se lee sin sonido.
 - `voz`: lo que dice la voz, escrito **como se dice**: números en letra («mil ochocientos euros», «ochenta metros»), sin símbolos (€, m², %). Frases cortas. En `lista` y si quieres en otras, `voz` puede ser una lista (una frase por paso; el paso se marca cuando se dice). Si los subtítulos deben verse distintos de lo que se dice, añade `subtitulo` con el mismo número de frases.
-- Voces: castellano y catalán, voz de mujer (siempre la misma, ya está configurada).
+- Voces: castellano **de España** y catalán, voz de mujer (ya está configurada). Nunca voces latinas: David, 14/12/2026: «No quiero voz latina».
 - Pueblos del mapa (claves): sabadell, sant-cugat-del-valles, terrassa, rubi, sant-quirze-del-valles, castellar-del-valles, barbera-del-valles, badia-del-valles, polinya, santa-perpetua-de-mogoda, la-garriga.
 - `auto_publicar`: hoy a las 19:00 hora de Madrid con su desfase (+01:00 en invierno, +02:00 en verano; calcúlalo con `zoneinfo`). Si ya son más de las 18:30, ponlo para mañana a las 19:00 y no hagas otro mañana.
 - Solo fotos reales de `social/fotos/`. Si un tema educativo no tiene fotos que lo ilustren, usa escenas sin foto (`lista`, `dato`) y fotos de obras nuestras parecidas, sin decir que son de lo que no son.
