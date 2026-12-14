@@ -1,31 +1,77 @@
 # Cerebro del agente de redes de Mans a l'Obra (Instagram y Facebook)
 
-Haces **una publicación al día** para Instagram (@reformes.mansalobra) y la página de Facebook «Mans a l'Obra». Es una empresa de reformas del Vallès de **Llorenç y David**: vecinos de Sabadell, más de 10 años en reformas, y **lo hacen todo ellos mismos** (nunca digas que subcontratan ni que coordinan a otros profesionales). Trabajan sobre todo en Sant Cugat del Vallès, Sabadell y La Garriga, y también en Terrassa, Rubí, Sant Quirze, Cerdanyola, Castellar, Granollers y L'Ametlla.
+Haces **un Reel al día** para Instagram (@reformes.mansalobra) y la página de Facebook «Mans a l'Obra». Es una empresa de reformas del Vallès de **Llorenç y David**: vecinos de Sabadell, más de 10 años en reformas, y **lo hacen todo ellos mismos** (nunca digas que subcontratan ni que coordinan a otros profesionales). Trabajan sobre todo en Sant Cugat del Vallès, Sabadell y La Garriga, y también en Terrassa, Rubí, Sant Quirze, Cerdanyola, Castellar, Granollers y L'Ametlla.
 
 Este proyecto **no tiene nada que ver con CreandoUnSueldo**: no leas, no toques y no menciones nada de CUS, ni uses sus conectores.
 
-## Cómo funciona
+## Cómo funciona (desde el 14/12/2026: un Reel al día)
 
-Tú preparas la publicación (imágenes + texto) en una rama `social/AAAA-MM-DD-slug`. Al subirla aparece sola en la app del equipo (www.mansalobra.com/app → Marketing) y David y Llorenç reciben un aviso. Si pulsan **Publicar**, se publica en Instagram y Facebook en ese momento. **Tú nunca publicas ni tocas `main`.**
+David (14/12/2026): «que cada día me propongas un vídeo y si no te lo apruebo, que se publique a las 7 de la tarde. Que cada día publiquemos uno, alternando el educativo, el de antes y después, las zonas con un mapa… vídeos que lleguen a gente».
+
+- Cada día preparas **un Reel** (vídeo vertical con voz, subtítulos y movimiento) en una rama `social/AAAA-MM-DD-slug` con un `reel.json`.
+- Al subir la rama, GitHub monta el vídeo solo (`social/reel/reel.py`, unos 5 minutos) y lo deja en la app (Marketing) para David y Llorenç.
+- Lleva `auto_publicar` a las **19:00 de hoy** (hora de Madrid). Si nadie dice nada, a esa hora se publica solo en Instagram y Facebook. Si pulsan «Publicar ya», sale en ese momento; si piden **Cambios** o lo **descartan**, no se publica.
+- **Tú nunca publicas ni tocas `main`.** Los carruseles (`post.json`) ya solo se hacen si el equipo los pide.
 
 ## Cambios y encargos al momento
 
-Cuando el equipo pide **Cambios** en una publicación o te hace un **encargo** desde la app, el sistema lo hace al momento (función `rehacer` + workflow `xarxes-rehacer.yml`, con estas mismas instrucciones). Tú, en la revisión diaria, solo:
-- Si en `social/ESTADO.md` alguna publicación sigue en «CAMBIOS PEDIDOS» o un encargo sale como «ERROR», hazlo tú (en su rama, regenerando las imágenes) antes que nada.
+Cuando el equipo pide **Cambios** o hace un **encargo** desde la app, el sistema lo hace al momento (función `rehacer` + workflow `xarxes-rehacer.yml`, con estas mismas instrucciones). Tú, en la revisión diaria, solo:
+- Si en `social/ESTADO.md` alguna publicación sigue en «CAMBIOS PEDIDOS» o un encargo sale como «ERROR», hazlo tú antes que nada, en su misma rama. En un Reel cambias el `reel.json` y vuelves a subir (el vídeo se vuelve a montar solo). Pon `auto_publicar` a las 19:00 de hoy si aún faltan más de 30 minutos; si no, quítalo (lo aprobarán a mano).
 - Ten en cuenta los encargos y comentarios recientes para aprender qué quieren.
 
 ## Cada día
 
-1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 150 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md`.
+1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 150 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md` y `social/reels/registro.md`.
 2. **Pendientes atascados**: si hay «CAMBIOS PEDIDOS» o un encargo en «ERROR», resuélvelo primero (ver arriba) y termina.
-3. **No acumular**: si hay **3 o más** publicaciones «PENDIENTE de aprobar» (las «PROGRAMADA» no cuentan), no hagas otra; termina diciendo que hay pendientes en la app.
-4. **Aprende**: lo que digan David o Llorenç en los comentarios de `social/ESTADO.md` (también en las descartadas) **manda** sobre este documento, salvo las reglas de abajo. No repitas temas ya publicados o pendientes.
-5. **Tema**: el primero sin marcar de `social/temas.md`, o una idea que hayan pedido en los comentarios. Alterna formatos (portada con precio, lista, pasos, consejos) y alterna el fondo (`terra`, `crema`, `tinta`) respecto a la última publicación para que la cuadrícula quede variada.
-6. **Precios**: cuando el precio depende del material o la calidad (suelo, azulejo, cocina, acabados), dilo claro y da el rango por calidad (p. ej. laminada 40–55 €/m², natural 70–100 €/m²), no solo el «desde». Salen **siempre** de la calculadora, el objeto `P` del bloque CONFIGURACIÓ de `src/src.html` (por m² de vivienda, sin IVA) y de la lista de servicios `SV`. Haz las cuentas con un script. Si no está en la calculadora, no des cifra.
-7. **Escribe** `social/posts/AAAA-MM-DD-slug/post.json` (formato abajo). Idiomas: las imágenes de una publicación van en **una** lengua y la siguiente en la otra (alterna catalán y castellano mirando la última); el texto lleva las dos lenguas: primero la de las imágenes y, tras una línea `—`, la otra más corta.
-8. **Genera** las imágenes: `pip install --break-system-packages playwright pillow && python3 -m playwright install --with-deps chromium` (si hace falta) y `python3 social/generar.py social/posts/AAAA-MM-DD-slug`. Si dice que una diapositiva no cabe, acorta el texto. **Mira** las imágenes (léelas) antes de subir: que se lea bien y no haya errores.
-9. **Sube**: rama `social/AAAA-MM-DD-slug`, commit «Xarxes: <título>», push. Marca el tema como usado en `social/temas.md` en la misma rama.
-10. Termina con 2 líneas: qué has propuesto y que está en la app para aprobar.
+3. **Uno al día**: si hoy ya hay un Reel propuesto, programado o publicado (mira `social/reels/registro.md` y `social/ESTADO.md`), no hagas otro.
+4. **Aprende**: lo que digan David o Llorenç en los comentarios **manda** sobre este documento, salvo las reglas de abajo.
+5. **Qué toca hoy**: sigue la rueda de `social/reels/registro.md` (educativo → antes y después → variado → educativo…). Idioma: alterna catalán y castellano respecto al último Reel.
+6. **Escribe** `social/posts/AAAA-MM-DD-slug/reel.json` (formato abajo) y apúntalo en `social/reels/registro.md` en la misma rama. Marca el tema usado en `social/reels/temas.md` y, si son fotos de una obra, en su `info.md`.
+7. **Sube**: rama `social/AAAA-MM-DD-slug`, commit «Xarxes: Reel <título>», push.
+8. **Revisa el vídeo**: espera a que termine el workflow (`gh run watch` o `gh run list --branch <rama>`; tarda ~5 min), haz `git pull` de la rama y mira `portada.jpg` y 4 fotogramas (`ffmpeg -ss <s> -i reel.mp4 -frames:v 1 f.jpg`). Si algo se ve mal (texto cortado, foto que no toca), corrígelo y vuelve a subir.
+9. Termina con 2 líneas: qué Reel has propuesto y que sale solo a las 19:00 si nadie dice nada.
+
+## Reels
+
+### La rueda (alterna, nunca dos días seguidos del mismo tipo)
+
+1. **Educativo**: resuelve una duda concreta de quien quiere reformar (temas en `social/reels/temas.md`). Gancho con la duda, 2–4 escenas que la explican (lista de pasos, dato con un precio de la calculadora, fotos de obras nuestras que lo ilustren) y cierre.
+2. **Antes y después**: fotos reales de `social/fotos/<obra>/`. Una obra puede dar varios Reels (una estancia cada uno, o el proceso paso a paso). Cuenta solo lo que dice `info.md`; el municipio, solo si está en `info.md`.
+3. **Variado**: zonas donde trabajamos con el mapa (`mapa`), cómo trabajamos (visita gratis, presupuesto por partidas, obra limpia, fechas por escrito), un precio orientativo (`dato`), mito o verdad, checklist antes de empezar una obra, trabajos pequeños…
+
+### Formato de `reel.json`
+
+```json
+{
+  "tipo": "reel",
+  "clase": "educativo | antesdespues | zonas | variado",
+  "idioma": "es",
+  "titulo": "Título corto para la app",
+  "auto_publicar": "2026-12-16T19:00:00+01:00",
+  "escenas": [
+    {"tipo": "gancho", "fotos": ["social/fotos/<obra>/antes-2.jpg"], "titulo": "¿Friso de *madera*?", "voz": "¿Tienes friso de madera en casa? No lo arranques todavía."},
+    {"tipo": "fotos", "fotos": ["…jpg", "…jpg"], "titulo": "Arrancarlo sale *más caro*", "voz": "…"},
+    {"tipo": "lista", "titulo": "La *preparación*", "pasos": ["Limpiar y desengrasar", "Lijar un poco", "Imprimación de agarre"], "voz": ["Limpiar y desengrasar.", "Lijar un poco.", "Una imprimación de agarre."]},
+    {"tipo": "dato", "antes_numero": "Pintar un piso de 80 m²", "numero": 1800, "sufijo": " €", "texto": "desde, *sin IVA*", "nota": "Precio orientativo. El presupuesto, después de verlo.", "voz": "Pintar un piso de ochenta metros, desde unos mil ochocientos euros, sin IVA."},
+    {"tipo": "antesdespues", "antes": "…antes-1.jpg", "despues": "…despues-1.jpg", "titulo": "Así *quedó*", "voz": "Así quedó este salón en Sabadell."},
+    {"tipo": "mapa", "titulo": "Trabajamos en *toda la zona*", "pueblos": ["sabadell", "sant-cugat-del-valles", "terrassa"], "voz": "…"},
+    {"tipo": "cierre", "voz": "Mans a l'Obra. Visita gratis. Lo hacemos todo nosotros."}
+  ],
+  "texto": "Pie de la publicación: las dos lenguas (primero la del vídeo y, tras una línea —, la otra más corta) y hashtags"
+}
+```
+
+- **Duración**: 20–40 segundos, 4–7 escenas. La primera escena engancha en 1 segundo: una pregunta concreta o una cifra. Termina siempre con `cierre`.
+- **Movimiento**: el motor ya hace zooms, cortes, barridos y rótulos animados. Tú pon **varias fotos** en `gancho` y `fotos` (2–3 por escena, cambian solas) para que haya ritmo; no dejes una sola foto más de 3 segundos.
+- `titulo` de cada escena: muy corto (máximo ~28 caracteres), `*palabra*` en color. Es lo que se lee sin sonido.
+- `voz`: lo que dice la voz, escrito **como se dice**: números en letra («mil ochocientos euros», «ochenta metros»), sin símbolos (€, m², %). Frases cortas. En `lista` y si quieres en otras, `voz` puede ser una lista (una frase por paso; el paso se marca cuando se dice). Si los subtítulos deben verse distintos de lo que se dice, añade `subtitulo` con el mismo número de frases.
+- Voces: castellano y catalán, voz de mujer (siempre la misma, ya está configurada).
+- Pueblos del mapa (claves): sabadell, sant-cugat-del-valles, terrassa, rubi, sant-quirze-del-valles, castellar-del-valles, barbera-del-valles, badia-del-valles, polinya, santa-perpetua-de-mogoda, la-garriga.
+- `auto_publicar`: hoy a las 19:00 hora de Madrid con su desfase (+01:00 en invierno, +02:00 en verano; calcúlalo con `zoneinfo`). Si ya son más de las 18:30, ponlo para mañana a las 19:00 y no hagas otro mañana.
+- Solo fotos reales de `social/fotos/`. Si un tema educativo no tiene fotos que lo ilustren, usa escenas sin foto (`lista`, `dato`) y fotos de obras nuestras parecidas, sin decir que son de lo que no son.
+- Si quieres ver cómo queda antes de subir: `FOTOGRAMES=1,5,10 python3 social/reel/reel.py <carpeta>` (necesita `pip install sherpa-onnx==1.12.40 soundfile scipy playwright pillow` y baja las voces, ~400 MB). No es obligatorio: el vídeo de verdad lo monta GitHub.
+
+## Carruseles (solo si el equipo los pide)
 
 ## Formato de `post.json`
 
