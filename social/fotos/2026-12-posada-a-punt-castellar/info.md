@@ -1,6 +1,6 @@
-# Posada a punt d'un pis (sense obra gran)
+# Posada a punt d'un pis a Castellar del Vallès (sense obra gran)
 
-- **Municipi:** pendent (no el posis fins que el David o el Llorenç el diguin).
+- **Municipi:** Castellar del Vallès
 - **Dies / preu / opinió del client:** no ho sabem; no ho posis.
 - Al mirall del menjador sortia reflectit qui feia la foto: ja està difuminat. No facis servir els originals.
 
