@@ -26,7 +26,7 @@ Fes-les en aquest ordre, una cada cop que hi hagi lloc (menys de 3 pendents), al
 1. El saló — FETA (social/2026-12-14-reforma-pis)
 2. La cuina — FETA (social/2026-12-15-reforma-cuina-sabadell)
 3. El bany — FETA (social/2026-12-16-reforma-bany-sabadell). Era: antesdespues antes-3/despues-3 · bano-tabique (envà nou) · bano-cisterna (cisterna encastada) · bano-alicatado (mosaic) · bano-final-lavabo (lavabo suspès, aixeta negra).
-4. L'obra pas a pas: derribo-1 (enderroc) · estructura (pilar i jàssera es queden) · pladur-techos (sostres amb llum encastada) · suelo-laminado · despues-1. Pendent.
-5. Els detalls: bano-hornacina-obra → bano-hornacina (fornícula) · pared-madera (paret de pi i portes enrasades) · galeria-suelo (galeria) · habitacion-suelo (habitació). Pendent.
+4. L'obra pas a pas — FETA (social/2026-12-17-reforma-pas-a-pas-sabadell). Era: derribo-1 (enderroc) · estructura (pilar i jàssera es queden) · pladur-techos (sostres amb llum encastada) · suelo-laminado · despues-1. 
+5. Els detalls — FETA (social/2026-12-18-reforma-detalles-sabadell). Era: bano-hornacina-obra → bano-hornacina (fornícula) · pared-madera (paret de pi i portes enrasades) · galeria-suelo (galeria) · habitacion-suelo (habitació). 
 
-usada: no (sèrie en curs: marca-la com a «sí» quan publiquis la 5/5)
+usada: sí (sèrie de 5 feta el 2026-12-14)
