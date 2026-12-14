@@ -48,8 +48,16 @@ Deno.serve(async (req) => {
         });
         return json({ id: viva.id, accion: "actualizada" });
       }
-      const { data: viva2 } = await db.from("propuestas").select("id")
+      const { data: viva2 } = await db.from("propuestas").select("id,estado")
         .eq("tipo", fila.tipo).eq("clave", fila.clave).in("estado", ["aprobada", "ejecutando", "programada"]).maybeSingle();
+      if (viva2 && viva2.estado === "programada") {
+        // Ja programada: s'actualitza el contingut (p. ex. un text corregit) i es manté el dia i l'hora triats
+        const { error } = await db.from("propuestas").update({
+          titulo: fila.titulo, resumen: fila.resumen, contenido: fila.contenido, updated_at: new Date().toISOString(),
+        }).eq("id", viva2.id).eq("estado", "programada");
+        if (error) throw error;
+        return json({ id: viva2.id, accion: "programada_actualizada" });
+      }
       if (viva2) return json({ id: viva2.id, accion: "ya_aprobada" });
     }
     const { data, error } = await db.from("propuestas").insert(fila).select("id").single();

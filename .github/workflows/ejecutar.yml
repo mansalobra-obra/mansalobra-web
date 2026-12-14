@@ -122,7 +122,7 @@ jobs:
           set -euo pipefail
           TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
-          curl -sS --fail-with-body "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/aprobadas?tipo=post,carrusel&listar=1" \
+          curl -sS --fail-with-body "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/aprobadas?tipo=post,carrusel,reel&listar=1" \
             -H "Authorization: Bearer $TOKEN" > xarxes.json
           git config user.name "Mans a l'Obra (app)"
           git config user.email "reformesmansalobra@gmail.com"
