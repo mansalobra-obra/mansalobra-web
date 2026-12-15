@@ -5,7 +5,7 @@ Cada tema se escribe en castellano y en catalán.
 Marca con [x] el tema cuando lo escribas y pon el slug al lado.
 
 - [x] ¿Cuánto cuesta pintar un piso de 80 m² en el Vallès? → cuanto-cuesta-pintar-piso-80-m2 / quant-costa-pintar-pis-80-m2
-- [ ] ¿Cuánto cuesta reformar un baño en Sant Cugat?
+- [x] ¿Cuánto cuesta reformar un baño en Sant Cugat? → reformar-bano-sant-cugat / reformar-bany-sant-cugat
 - [ ] Cambiar la bañera por un plato de ducha: precio y cuántos días
 - [ ] Quitar el gotelé: precio, pasos y cuánto se tarda
 - [ ] ¿Parquet o laminado? Precio por m² y cuál poner en cada caso
