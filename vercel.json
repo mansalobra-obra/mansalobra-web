@@ -1,0 +1,14 @@
+{
+  "redirects": [
+    {
+      "source": "/whatsapp",
+      "destination": "https://wa.me/34747015239?text=Hola%21%20Us%20he%20vist%20a%20Instagram%20i%20voldria%20demanar%20pressupost%20per%20a%20una%20reforma.",
+      "permanent": false
+    },
+    {
+      "source": "/wa",
+      "destination": "https://wa.me/34747015239?text=Hola%21%20Us%20he%20vist%20a%20Instagram%20i%20voldria%20demanar%20pressupost%20per%20a%20una%20reforma.",
+      "permanent": false
+    }
+  ]
+}
