@@ -1,9 +1,10 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
+- 2026-12-16 · PUBLICADA · «Reel: frisat de fusta, treure'l o pintar-lo?» · rama social/2026-12-16-reel-frisat-fusta
 - 2026-12-14 · PUBLICADA · «Reel: trabajamos en todo el Vallès» · rama social/2026-12-15-reel-zonas
 - 2026-12-14 · DESCARTADA · «Reel: trabajamos en todo el Vallès» · rama social/2026-12-15-reel-zonas
   - Comentario de David: No quiero voz latina.
-- 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Abans i després a Castellar del Vallès (1/2): la cuina» · rama social/2026-12-19-cuina-castellar
+- 2026-12-14 · PUBLICADA · «Abans i després a Castellar del Vallès (1/2): la cuina» · rama social/2026-12-19-cuina-castellar
   - Comentario de David: digues que el client va demanar reforma super low cost i ens vam adaptar
 - 2026-12-14 · PROGRAMADA (aprobada, se publica sola el día elegido; no cuenta como pendiente) · «Antes y después en Castellar del Vallès (2/2): el friso en blanco» · rama social/2026-12-20-friso-castellar
   - Comentario de David: di que el cliente pidió que fuera reforma super low cost
