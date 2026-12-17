@@ -9,6 +9,16 @@
       "source": "/wa",
       "destination": "https://wa.me/34747015239?text=Hola%21%20Us%20he%20vist%20a%20Instagram%20i%20voldria%20demanar%20pressupost%20per%20a%20una%20reforma.",
       "permanent": false
+    },
+    {
+      "source": "/escriu-nos",
+      "destination": "https://wa.me/34747015239?text=Hola!%20Voldria%20demanar%20pressupost%20per%20a%20una%20reforma.",
+      "permanent": false
+    },
+    {
+      "source": "/escribenos",
+      "destination": "https://wa.me/34747015239?text=Hola!%20Quer%C3%ADa%20pedir%20presupuesto%20para%20una%20reforma.",
+      "permanent": false
     }
   ]
 }
