@@ -519,7 +519,8 @@ function vistaOp(id) {
   </article>
   <h3>Presupuestos</h3>
   ${S.pres.filter((p) => p.oportunidad_id === o.id).map(filaPres).join('') ? `<div class="lista">${S.pres.filter((p) => p.oportunidad_id === o.id).map(filaPres).join('')}</div>` : ''}
-  <a class="btn line full" href="#pr/nuevo/${o.id}">+ Hacer presupuesto</a>
+  <a class="btn terra full iabtn" href="#pr/ia/${o.id}">✨ Presupuesto con IA<small>Fotos + explicación hablada</small></a>
+  <a class="btn line full" href="#pr/nuevo/${o.id}" style="margin-top:8px">+ Presupuesto a mano</a>
   <h3>Apuntar</h3>
   <form id="f-opev" class="card form" data-id="${o.id}">
     <div class="seg" role="radiogroup" aria-label="Cómo">${['llamada', 'whatsapp', 'visita', 'nota'].map((k, i) => `<label><input type="radio" name="canal" value="${k}" ${i === 0 ? 'checked' : ''}><span>${{ llamada: 'Llamada', whatsapp: 'WhatsApp', visita: 'Visita', nota: 'Nota' }[k]}</span></label>`).join('')}</div>
@@ -679,7 +680,7 @@ function vistaObras() {
     const l = S.obras.filter((o) => (v === 'fin' ? ['terminada', 'cancelada'].includes(o.estado) : !['terminada', 'cancelada'].includes(o.estado)));
     cuerpo = l.length ? `<div class="lista">${l.map(filaObra).join('')}</div>` : `<div class="vacio">${v === 'fin' ? 'Aún no hay obras terminadas.' : 'No hay obras en marcha. Se crean desde un presupuesto aceptado (Clientes → cliente → presupuesto), o a mano aquí abajo.'}</div>`;
   }
-  return `<h2>Obras</h2>${seg}${cuerpo}<a class="btn line full" href="#ob/nueva" style="margin-top:14px">+ Obra a mano</a>`;
+  return `<h2>Obras</h2><a class="btn terra full iabtn" href="#pr/ia">✨ Presupuesto con IA<small>Fotos + explicación hablada → presupuesto con fechas</small></a>${seg}${cuerpo}<a class="btn line full" href="#ob/nueva" style="margin-top:14px">+ Obra a mano</a>`;
 }
 
 async function cargarObra(id) {
@@ -811,6 +812,7 @@ function vistaPres(id, opId) {
   <h2>${S_.numero ? esc(S_.numero) : 'Nuevo presupuesto'}</h2>
   ${S_.id ? `<div class="meta" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><span class="tag pr-${esc(S_.estado)}">${esc(EST_PR[S_.estado])}</span>${S_.aceptado_at ? `<span>Aceptado por ${esc(S_.aceptado_nombre || 'el cliente')} · ${esc(fecha(S_.aceptado_at))}</span>` : ''}</div>` : ''}
   ${bloqueado ? '<div class="banner"><p>Este presupuesto ya está aceptado: no se cambia. Si hay algo más, va como extra dentro de la obra.</p></div>' : ''}
+  ${S_.id ? bloqueIA(S_) : ''}
   <form id="f-pres" class="card form" data-id="${S_.id || ''}" data-op="${S_.oportunidad_id || ''}">
     <fieldset ${bloqueado ? 'disabled' : ''} style="border:0;padding:0;margin:0">
     <label for="pr-cl">Cliente</label><input type="text" id="pr-cl" required value="${esc(S_.cliente)}">
@@ -877,6 +879,162 @@ async function enviarPres(id) {
   await cargar(); pintar();
 }
 
+
+// ---------------------------------------------------------------- Pressupost amb IA (fotos + veu)
+S.ia = { fotos: [], texto: '', idioma: 'es-ES', grabando: false, ocupado: false, paso: '' };
+let dictado = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function vistaIA(opId) {
+  const op = S.ops.find((o) => o.id === opId) || {};
+  const I = S.ia;
+  if (I.op !== opId) { Object.assign(I, { op: opId, fotos: [], texto: '', cl: op.nombre || '', tel: op.telefono || '', mu: op.municipio || '', dir: op.direccion || '' }); }
+  const thumbs = I.fotos.map((f, i) => `<div class="iaf"><img src="${f.url}" alt="Foto ${i + 1}"><button type="button" class="mini" data-iadel="${i}" aria-label="Quitar foto ${i + 1}">✕</button></div>`).join('');
+  return `<p><a href="${opId ? '#op/' + opId : '#operaciones'}">← Volver</a></p>
+  <h2>Presupuesto con IA</h2>
+  <p class="muted">Haz fotos, explica el trabajo hablando y en un minuto tienes el presupuesto por partidas, con fechas según vuestra agenda. Lo revisas y lo mandas.</p>
+  ${I.ocupado ? `<div class="card iabusy"><div class="spin" aria-hidden="true"></div><p><b>${esc(I.paso || 'Preparando el presupuesto…')}</b></p><p class="muted">Tarda entre 30 segundos y un minuto y medio. No cierres la app.</p></div>` : `
+  <div class="card form">
+    <label style="margin-top:0">1 · Fotos de la visita</label>
+    <div class="iafs">${thumbs}<label class="iaadd"><input type="file" id="ia-file" accept="image/*" multiple hidden><span>📷<br>Añadir fotos</span></label></div>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Hasta 10. Cuantas más estancias y detalles (tuberías, suelo, paredes), mejor.</p>
+
+    <label for="ia-txt">2 · Explica qué hay que hacer</label>
+    <div class="iamic">
+      ${SR ? `<button type="button" class="btn ${I.grabando ? 'no' : 'terra'} full" id="ia-mic">${I.grabando ? '⏹ Parar' : '🎙️ Explicarlo hablando'}</button>
+      <div class="seg g2" role="group" aria-label="Idioma"><button type="button" data-ialang="es-ES" aria-pressed="${I.idioma === 'es-ES'}">Castellano</button><button type="button" data-ialang="ca-ES" aria-pressed="${I.idioma === 'ca-ES'}">Català</button></div>` : '<p class="muted" style="font-size:14px">Toca el cuadro de texto y usa el 🎙️ del teclado para dictar.</p>'}
+    </div>
+    <textarea id="ia-txt" rows="7" placeholder="Ej.: baño de 2 por 2 metros. Quitar la bañera y poner plato de ducha de 120 con mampara. Alicatar hasta el techo, cambiar inodoro y lavabo con mueble. Calidad media. El cliente quiere empezar en enero.">${esc(I.texto)}</textarea>
+    ${I.grabando ? '<p class="muted" style="margin:6px 0 0">Escuchando… habla con normalidad: medidas, qué se quita, qué se pone, calidades y cuándo lo quieren.</p>' : ''}
+
+    <label>3 · Cliente</label>
+    <div class="dos"><input type="text" id="ia-cl" placeholder="Nombre" value="${esc(I.cl)}"><input type="text" id="ia-tel" inputmode="tel" placeholder="Teléfono" value="${esc(I.tel)}"></div>
+    <div class="dos"><input type="text" id="ia-dir" placeholder="Dirección" value="${esc(I.dir)}"><input type="text" id="ia-mu" placeholder="Municipio" value="${esc(I.mu)}"></div>
+
+    <button class="btn terra full" id="ia-go" style="margin-top:16px">✨ Hacer el presupuesto</button>
+  </div>`}`;
+}
+
+function iaGuardarCampos() {
+  const g = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
+  const I = S.ia;
+  if (g('ia-txt') !== null) I.texto = g('ia-txt');
+  if (g('ia-cl') !== null) { I.cl = g('ia-cl'); I.tel = g('ia-tel'); I.dir = g('ia-dir'); I.mu = g('ia-mu'); }
+}
+
+function iaDictar(destino, alAcabar) {
+  if (!SR) return toast('Este móvil no deja dictar aquí: usa el 🎙️ del teclado');
+  if (dictado) { dictado.parar = true; dictado.rec.stop(); return; }
+  const rec = new SR();
+  rec.lang = S.ia.idioma; rec.continuous = true; rec.interimResults = true;
+  const el = () => document.getElementById(destino);
+  const base = (el() && el().value ? el().value.trim() + ' ' : '');
+  let fijo = '';
+  dictado = { rec, parar: false };
+  rec.onresult = (e) => {
+    let prov = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) fijo += t.trim() + ' '; else prov += t;
+    }
+    const v = base + fijo + prov;
+    if (el()) el().value = v;
+    if (destino === 'ia-txt') S.ia.texto = v;
+  };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') toast('Da permiso al micrófono para poder dictar'); };
+  rec.onend = () => {
+    if (dictado && !dictado.parar) { try { rec.start(); return; } catch (_) { /* continua */ } }
+    dictado = null; alAcabar && alAcabar();
+  };
+  try { rec.start(); } catch (e) { dictado = null; toast('No se ha podido usar el micrófono'); }
+}
+
+function montarIA() {
+  const f = document.getElementById('ia-file');
+  if (f) f.onchange = () => {
+    iaGuardarCampos();
+    for (const file of [...f.files].slice(0, 10 - S.ia.fotos.length)) S.ia.fotos.push({ file, url: URL.createObjectURL(file) });
+    pintar();
+  };
+  document.querySelectorAll('[data-iadel]').forEach((b) => b.onclick = () => { iaGuardarCampos(); S.ia.fotos.splice(Number(b.dataset.iadel), 1); pintar(); });
+  document.querySelectorAll('[data-ialang]').forEach((b) => b.onclick = () => { iaGuardarCampos(); S.ia.idioma = b.dataset.ialang; pintar(); });
+  const t = document.getElementById('ia-txt');
+  if (t) t.oninput = () => { S.ia.texto = t.value; };
+  const mic = document.getElementById('ia-mic');
+  if (mic) mic.onclick = () => {
+    iaGuardarCampos();
+    if (S.ia.grabando) { S.ia.grabando = false; if (dictado) { dictado.parar = true; dictado.rec.stop(); } pintar(); return; }
+    S.ia.grabando = true; pintar();
+    iaDictar('ia-txt', () => { S.ia.grabando = false; if (ruta().startsWith('pr/ia')) pintar(); });
+  };
+  const go = document.getElementById('ia-go');
+  if (go) go.onclick = iaCrear;
+}
+
+async function iaCrear() {
+  iaGuardarCampos();
+  const I = S.ia;
+  if (dictado) { dictado.parar = true; dictado.rec.stop(); I.grabando = false; }
+  if (!I.fotos.length && !I.texto.trim()) return toast('Pon al menos unas fotos o la explicación');
+  I.ocupado = true; I.paso = I.fotos.length ? 'Subiendo las fotos…' : 'Preparando el presupuesto…'; pintar();
+  try {
+    const carpeta = `visitas/${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 8)}`;
+    const rutas = I.fotos.length ? await subirFotos('obras', carpeta, I.fotos.map((x) => x.file)) : [];
+    I.paso = 'La IA está mirando las fotos y haciendo las partidas…'; pintar();
+    const { data, error } = await sb.functions.invoke('presupuesto-ia', { body: { accion: 'crear', fotos: rutas, texto: I.texto, cliente: I.cl, telefono: I.tel, direccion: I.dir, municipio: I.mu, oportunidad_id: I.op || null } });
+    const err = error ? (await error.context?.json?.().catch(() => null))?.error || error.message : data && data.error;
+    if (err) throw new Error(err);
+    I.fotos.forEach((x) => URL.revokeObjectURL(x.url));
+    Object.assign(I, { fotos: [], texto: '', ocupado: false, op: undefined });
+    await cargar();
+    toast('Presupuesto hecho: revísalo');
+    location.hash = 'pr/' + data.id;
+  } catch (e) {
+    I.ocupado = false; pintar();
+    toast('No se ha podido: ' + (e.message || e));
+  }
+}
+
+function bloqueIA(pr) {
+  const ia = pr.ia; if (!ia) return '';
+  const li = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join('');
+  const fases = (ia.fases || []).map((f) => `<div class="fila" style="padding:8px 0"><span><b>${esc(f.nombre)}</b><small>${f.desde ? esc(diaCorto(f.desde)) : ''}${f.hasta && f.hasta !== f.desde ? ' → ' + esc(diaCorto(f.hasta)) : ''}${f.quien ? ' · ' + esc(f.quien) : ''}</small></span></div>`).join('');
+  return `<div class="card iacard">
+    <p style="margin-top:0"><b>✨ Hecho con IA: revísalo antes de enviarlo</b></p>
+    ${ia.resumen ? `<p>${esc(ia.resumen)}</p>` : ''}
+    ${(ia.preguntas || []).length ? `<div class="comentario auto"><b>Confirma antes de enviar</b><ul>${li(ia.preguntas)}</ul></div>` : ''}
+    ${(ia.supuestos || []).length ? `<details class="comentario"><summary><b>Lo que ha supuesto (${ia.supuestos.length})</b></summary><ul>${li(ia.supuestos)}</ul></details>` : ''}
+    ${fases ? `<details class="comentario" open><summary><b>Calendario propuesto${ia.fecha_inicio ? ': ' + esc(diaCorto(ia.fecha_inicio)) + (ia.fecha_fin ? ' → ' + esc(diaCorto(ia.fecha_fin)) : '') : ''}</b></summary><div class="lista" style="margin-top:6px">${fases}</div></details>` : ''}
+    ${(ia.materiales || []).length ? `<details class="comentario"><summary><b>Materiales a pedir (${ia.materiales.length})</b></summary><ul>${li(ia.materiales)}</ul></details>` : ''}
+    ${(pr.fotos || []).length ? `<div class="iafs" id="ia-fotos-pr">${pr.fotos.map((r) => `<div class="iaf"><img data-foto="${esc(r)}" alt="Foto de la visita"></div>`).join('')}</div>` : ''}
+    ${pr.estado !== 'aceptado' ? `<form id="f-iaaj" class="form" data-id="${pr.id}" style="margin-top:12px">
+      <label for="iaaj-t" style="margin-top:0">Pídele cambios a la IA</label>
+      ${SR ? '<button type="button" class="btn line full" id="iaaj-mic">🎙️ Decirlo hablando</button>' : ''}
+      <textarea id="iaaj-t" rows="3" placeholder="Ej.: quita la mampara, la pone el cliente · sube la pintura a calidad alta · empezamos el 18 de enero"></textarea>
+      <button class="btn terra full" type="submit" id="iaaj-go">✨ Aplicar cambios</button></form>` : ''}
+  </div>`;
+}
+
+function montarIAPres() {
+  const fotos = [...document.querySelectorAll('img[data-foto]')];
+  if (fotos.length) firmar('obras', fotos.map((i) => i.dataset.foto)).then(() => fotos.forEach((i) => { const u = urlFoto['obras:' + i.dataset.foto]; if (u) { i.src = u; i.onclick = () => window.open(u, '_blank'); } }));
+  const mic = document.getElementById('iaaj-mic');
+  if (mic) mic.onclick = () => { const on = !!dictado; mic.textContent = on ? '🎙️ Decirlo hablando' : '⏹ Parar'; iaDictar('iaaj-t', () => { mic.textContent = '🎙️ Decirlo hablando'; }); };
+  const f = document.getElementById('f-iaaj');
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (dictado) { dictado.parar = true; dictado.rec.stop(); }
+    const texto = document.getElementById('iaaj-t').value.trim();
+    if (!texto) return toast('Escribe o di qué hay que cambiar');
+    const b = document.getElementById('iaaj-go'); b.disabled = true; b.textContent = 'La IA está cambiándolo… (30-60 s)';
+    const { data, error } = await sb.functions.invoke('presupuesto-ia', { body: { accion: 'ajustar', id: Number(f.dataset.id), texto } });
+    const err = error ? (await error.context?.json?.().catch(() => null))?.error || error.message : data && data.error;
+    if (err) { b.disabled = false; b.textContent = '✨ Aplicar cambios'; return toast('No se ha podido: ' + err); }
+    document.activeElement && document.activeElement.blur();
+    await cargar(); pintar(); toast('Cambiado: revísalo');
+  };
+}
+
 // ---------------------------------------------------------------- Despeses
 function filaGasto(g) {
   const ob = g.obra_id ? S.obras.find((o) => o.id === g.obra_id) : null;
@@ -915,7 +1073,7 @@ function vistaAdmin() {
   let c = '';
   if (v === 'pres') {
     c = S.pres.length ? `<div class="lista">${S.pres.map(filaPres).join('')}</div>` : '<div class="vacio">Aún no hay presupuestos. Se hacen desde la ficha de un cliente (Clientes → cliente → Hacer presupuesto) o aquí.</div>';
-    c += `<a class="btn line full" href="#pr/nuevo" style="margin-top:14px">+ Presupuesto nuevo</a>`;
+    c += `<a class="btn terra full iabtn" href="#pr/ia" style="margin-top:14px">✨ Presupuesto con IA</a><a class="btn line full" href="#pr/nuevo" style="margin-top:8px">+ Presupuesto a mano</a>`;
   } else if (v === 'cob') {
     const pend = S.cobros.filter((x) => !x.cobrado_at).sort((a, b) => (a.vence || '9999').localeCompare(b.vence || '9999'));
     const fila = (x) => { const ob = S.obras.find((o) => o.id === x.obra_id) || {}; const tarde = x.vence && x.vence < hoyDia();
@@ -1037,7 +1195,7 @@ function ruta() { return (location.hash || '#inicio').slice(1); }
 
 function pintar() {
   const r = ruta();
-  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : (r.startsWith('ta/') || r === 'tareas') ? 'inicio' : r.startsWith('ob/') ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r;
+  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : (r.startsWith('ta/') || r === 'tareas') ? 'inicio' : (r.startsWith('ob/') || r.startsWith('pr/ia')) ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r;
   let cuerpo;
   if (r.startsWith('p/')) cuerpo = vistaPropuesta(r.slice(2));
   else if (r === 'ct/nuevo') cuerpo = vistaNuevoCt();
@@ -1048,6 +1206,8 @@ function pintar() {
   else if (r === 'administracion') cuerpo = vistaAdmin();
   else if (r === 'ob/nueva') cuerpo = `<p><a href="#operaciones">← Obras</a></p><h2>Obra nueva</h2><div class="card">${formObra()}</div>`;
   else if (r.startsWith('ob/')) cuerpo = vistaObra(Number(r.slice(3)));
+  else if (r === 'pr/ia') cuerpo = vistaIA(null);
+  else if (r.startsWith('pr/ia/')) cuerpo = vistaIA(Number(r.slice(6)));
   else if (r === 'pr/nuevo') cuerpo = vistaPres(null, null);
   else if (r.startsWith('pr/nuevo/')) cuerpo = vistaPres(null, Number(r.slice(9)));
   else if (r.startsWith('pr/')) cuerpo = vistaPres(Number(r.slice(3)));
@@ -1065,6 +1225,7 @@ function pintar() {
     <button id="b-aj" aria-label="Ajustes">Ajustes</button></header>
     <main>${cuerpo}</main>
     <nav class="tabs" aria-label="Secciones">${Object.keys(AREAS).map(tab).join('')}</nav>`;
+  if (r.startsWith('pr/ia')) setTimeout(montarIA, 0); else if (r.startsWith('pr/')) setTimeout(montarIAPres, 0);
   if ('setAppBadge' in navigator) { const k = pendientes().length; k ? navigator.setAppBadge(k).catch(() => {}) : navigator.clearAppBadge().catch(() => {}); }
 }
 

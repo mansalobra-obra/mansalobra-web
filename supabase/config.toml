@@ -25,3 +25,6 @@ verify_jwt = false
 
 [functions.buzon]
 verify_jwt = false
+
+[functions.presupuesto-ia]
+verify_jwt = false
