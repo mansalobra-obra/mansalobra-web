@@ -611,17 +611,29 @@ function waHoy(sumar) {
   let n = 0; try { n = Number(localStorage.getItem(k) || 0); if (sumar) localStorage.setItem(k, String(++n)); } catch (_) { /* res */ }
   return n;
 }
+// «a Terrassa», «a l'Ametlla del Vallès», «al Papiol», «a les Franqueses», «als Hostalets»
+function aMunicipi(m) {
+  m = (m || '').trim(); if (!m) return 'a Sabadell';
+  let r;
+  if ((r = m.match(/^El\s+(.*)$/i))) return 'al ' + r[1];
+  if ((r = m.match(/^Els\s+(.*)$/i))) return 'als ' + r[1];
+  if ((r = m.match(/^(La|Les)\s+(.*)$/i))) return 'a ' + r[1].toLowerCase() + ' ' + r[2];
+  if ((r = m.match(/^L['’]\s*(.*)$/i))) return "a l'" + r[1];
+  return 'a ' + m;
+}
 function msgColaborador(c, tipo) {
+  const on = aMunicipi(c.municipio);
+  const iVall = /vall[eè]s/i.test(c.municipio || '') ? '' : ' i a tot el Vallès';
   const h = new Date().getHours();
   const p = (c.personas || '').split(/[,;(/]| - /)[0].trim();
   const nom = p && p.length <= 25 && !/\d/.test(p) ? ', ' + p.split(' ')[0] : '';
   const hola = (h >= 14 ? 'Bona tarda' : 'Bon dia') + nom + '!';
-  if (tipo === 'recordatorio') return `${hola} Us vaig escriure fa uns dies: som en David i en Llorenç, de Mans a l'Obra (reformes i reparacions al Vallès). Si en algun moment teniu una feina per a algun propietari o client, aquí ens teniu. Ho fem tot nosaltres i anem de seguida a veure-ho.\n\n${WEB_COL}\n\nGràcies i bona setmana!`;
+  if (tipo === 'recordatorio') return `${hola} Us vaig escriure fa uns dies: som en David i en Llorenç, de Mans a l'Obra (reformes i reparacions ${on}${iVall}). Si en algun moment teniu una feina per a algun propietari o client, aquí ens teniu. Ho fem tot nosaltres i anem de seguida a veure-ho.\n\n${WEB_COL}\n\nGràcies i bona setmana!`;
   const perQue = {
     administrador: "Treballem amb administradors de finques de la zona: si teniu comunitats o propietaris que necessitin una reparació o una reforma, ens en fem càrrec i us tenim al corrent de tot.",
     inmobiliaria: "Treballem amb immobiliàries de la zona: posem a punt pisos abans de vendre'ls o llogar-los (pintura, reparacions, cuines i banys) i fem les reformes dels vostres compradors.",
   }[c.tipo] || "Treballem amb professionals de la zona: si teniu clients que necessitin una reparació o una reforma, ens en fem càrrec i us tenim al corrent.";
-  return `${hola} Som en David i en Llorenç, de Mans a l'Obra: fem reformes i reparacions a Sabadell i a tot el Vallès, i ho fem tot nosaltres (paleta, pintura, lampisteria, electricitat, cuines i banys).\n\n${perQue}\n\nAquí teniu qui som i una imatge per reenviar als vostres clients 👇\n${WEB_COL}\n\nUs va bé que en parlem 5 minuts aquesta setmana?`;
+  return `${hola} Som en David i en Llorenç, de Mans a l'Obra: fem reformes i reparacions ${on}${iVall}, i ho fem tot nosaltres (paleta, pintura, lampisteria, electricitat, cuines i banys).\n\n${perQue}\n\nAquí teniu qui som i una imatge per reenviar als vostres clients 👇\n${WEB_COL}\n\nUs va bé que en parlem 5 minuts aquesta setmana?`;
 }
 function bloqueWaCol(c) {
   if (c.estado === 'descartado' || c.estado === 'colaboracion') return '';
