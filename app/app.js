@@ -468,7 +468,8 @@ async function guardarCt(form) {
 
 // ---------------------------------------------------------------- clients (oportunitats)
 const EST_OP = { nuevo: 'Nuevo', contactado: 'Contactado', visita: 'Visita', presupuesto: 'Presupuesto enviado', aceptado: 'Aceptado', en_obra: 'En obra', terminado: 'Terminado', perdido: 'Perdido' };
-const ORIGEN = { web: 'Calculadora web', whatsapp: 'WhatsApp', telefono: 'Teléfono', recomendacion: 'Recomendación', colaborador: 'Colaborador', redes: 'Redes', otro: 'Otro' };
+const ORIGEN = { web: 'Calculadora web', whatsapp: 'WhatsApp', telefono: 'Teléfono', recomendacion: 'Recomendación', colaborador: 'Colaborador', redes: 'Redes', cronoshare: 'Cronoshare', habitissimo: 'Habitissimo', ikea: 'IKEA', otro: 'Otro' };
+const PREFIERE = { whatsapp: 'WhatsApp', telefono: 'Llamada', email: 'Email' };
 const eurF = (n) => n == null ? '' : String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
 const waLink = (t) => { const d = digitos(t); return d ? 'https://wa.me/' + (d.length === 9 ? '34' + d : d) : ''; };
 const fechaHora = (iso) => new Date(iso).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -515,8 +516,9 @@ function vistaOp(id) {
     ${o.proximo_fecha || o.proximo_paso ? `<div class="comentario"><b>Próximo paso:</b> ${esc(o.proximo_paso || 'Seguimiento')}${o.proximo_fecha ? ' · ' + esc(diaCorto(o.proximo_fecha)) : ''}</div>` : ''}
     ${o.estado === 'perdido' && o.motivo_perdida ? `<div class="comentario"><b>Por qué se perdió:</b> ${esc(o.motivo_perdida)}</div>` : ''}
     ${o.notas ? `<div class="comentario">${esc(o.notas)}</div>` : ''}
-    <p class="muted" style="margin:10px 0 0;font-size:14px">Lo lleva: <b>${esc(o.responsable || 'nadie todavía')}</b></p>
+    <p class="muted" style="margin:10px 0 0;font-size:14px">Lo lleva: <b>${esc(o.responsable || 'nadie todavía')}</b>${o.prefiere ? ' · prefiere <b>' + esc(PREFIERE[o.prefiere]) + '</b>' : ''}</p>
   </article>
+  ${bloqueContacto(o)}
   <h3>Presupuestos</h3>
   ${S.pres.filter((p) => p.oportunidad_id === o.id).map(filaPres).join('') ? `<div class="lista">${S.pres.filter((p) => p.oportunidad_id === o.id).map(filaPres).join('')}</div>` : ''}
   <a class="btn terra full iabtn" href="#pr/ia/${o.id}">✨ Presupuesto con IA<small>Fotos + explicación hablada</small></a>
@@ -551,6 +553,7 @@ function formOp(o = {}) {
     <label for="op-muni">Municipio</label><input type="text" id="op-muni" value="${esc(o.municipio || '')}">
     <label for="op-dir">Dirección</label><input type="text" id="op-dir" value="${esc(o.direccion || '')}">
     <label for="op-orig">Cómo nos ha conocido</label><select id="op-orig">${Object.keys(ORIGEN).map((k) => `<option value="${k}" ${(o.origen || 'whatsapp') === k ? 'selected' : ''}>${ORIGEN[k]}</option>`).join('')}</select>
+    <label for="op-pref">Prefiere que le contactemos por</label><select id="op-pref"><option value="">Le da igual / no lo sé</option>${Object.keys(PREFIERE).map((k) => `<option value="${k}" ${o.prefiere === k ? 'selected' : ''}>${PREFIERE[k]}</option>`).join('')}</select>
     <label for="op-col">Lo ha pasado (colaborador)</label><select id="op-col"><option value="">Nadie</option>${cols.map((c) => `<option value="${c.id}" ${o.contacto_id === c.id ? 'selected' : ''}>${esc(c.nombre)} · ${esc(c.municipio || '')}</option>`).join('')}</select>
     <label for="op-resp">Lo lleva</label><select id="op-resp"><option value="">Nadie todavía</option>${resp}</select>
     <label for="op-notas">Notas</label><textarea id="op-notas">${esc(o.notas || '')}</textarea>
@@ -584,7 +587,7 @@ async function guardarOp(form) {
   const id = form.dataset.id ? Number(form.dataset.id) : null, v = (k) => form.querySelector('#' + k).value.trim();
   const fila = { nombre: v('op-nombre'), telefono: v('op-tel') || null, email: v('op-mail') || null, servicio: v('op-serv') || null,
     municipio: v('op-muni') || null, direccion: v('op-dir') || null, origen: v('op-orig'), contacto_id: v('op-col') ? Number(v('op-col')) : null,
-    responsable: v('op-resp') || null, notas: v('op-notas') || null };
+    responsable: v('op-resp') || null, notas: v('op-notas') || null, prefiere: v('op-pref') || null };
   if (!id && fila.telefono) {
     const dup = S.ops.find((o) => digitos(o.telefono) && digitos(o.telefono) === digitos(fila.telefono) && !['terminado', 'perdido'].includes(o.estado));
     if (dup) { toast('Ya existe: ' + dup.nombre); location.hash = 'op/' + dup.id; return; }
@@ -879,6 +882,84 @@ async function enviarPres(id) {
   await cargar(); pintar();
 }
 
+
+
+// ---------------------------------------------------------------- Contactar clients nous (manual de Cronoshare)
+S.msgLang = 'es';
+function obraParecida(o) {
+  const t = norm((o.servicio || '') + ' ' + (o.resumen || ''));
+  if (/pint|fris|mobl|muebl|munt|mont|lowcost|barat/.test(t)) return { url: SITE + '/obras/#posada-a-punt', ca: 'un pis que vam posar a punt a Castellar del Vallès', es: 'un piso que pusimos a punto en Castellar del Vallès' };
+  if (/bany|bano|cuin|coci|integr|pis|piso|refor|terra|suelo|parquet|pladur/.test(t)) return { url: SITE + '/obras/#pis-sabadell', ca: 'un pis sencer que vam reformar a Sabadell', es: 'un piso entero que reformamos en Sabadell' };
+  return { url: SITE + '/obras/', ca: 'obres nostres', es: 'obras nuestras' };
+}
+function plantillas(o) {
+  const ca = S.msgLang === 'ca';
+  const nom = (o.nombre || '').split(' ')[0];
+  const yo = S.nombre || (ca ? 'en Llorenç' : 'Llorenç');
+  const serv = (o.servicio || (ca ? 'la teva reforma' : 'tu reforma')).toLowerCase();
+  const lloc = o.municipio ? (ca ? ` a ${o.municipio}` : ` en ${o.municipio}`) : '';
+  const preu = o.precio_min ? (ca ? ` Perquè te'n facis una idea, una feina així sol anar de ${eurF(o.precio_min)} a ${eurF(o.precio_max)} + IVA, segons l'estat i les qualitats.` : ` Para que te hagas una idea, un trabajo así suele ir de ${eurF(o.precio_min)} a ${eurF(o.precio_max)} + IVA, según el estado y las calidades.`) : '';
+  const par = obraParecida(o);
+  return {
+    primer: ca
+      ? `Hola ${nom}! Sóc ${yo}, de Mans a l'Obra. Hem vist que vols fer ${serv}${lloc}. Ho fem tot nosaltres, en Llorenç i en David, sense intermediaris.${preu}\n\nEt va bé que passem a veure-ho, gratis i sense compromís? Així et donem el pressupost per partides i amb dates. Si vols, abans ens pots enviar unes fotos per aquí.`
+      : `¡Hola ${nom}! Soy ${yo}, de Mans a l'Obra. Hemos visto que quieres hacer ${serv}${lloc}. Lo hacemos todo nosotros, Llorenç y David, sin intermediarios.${preu}\n\n¿Te va bien que pasemos a verlo, gratis y sin compromiso? Así te damos el presupuesto por partidas y con fechas. Si quieres, antes nos puedes mandar unas fotos por aquí.`,
+    seguimiento: ca
+      ? `Hola ${nom}, sóc ${yo} de Mans a l'Obra 🙂 T'escrivia per ${serv}. Per si t'ajuda a decidir, aquí tens fotos d'abans i després de ${par.ca}: ${par.url}\n\nVols que passem a veure-ho aquesta setmana?`
+      : `Hola ${nom}, soy ${yo} de Mans a l'Obra 🙂 Te escribía por ${serv}. Por si te ayuda a decidir, aquí tienes fotos de antes y después de ${par.es}: ${par.url}\n\n¿Quieres que pasemos a verlo esta semana?`,
+    fotos: ca
+      ? `${nom}, et passo fotos d'abans i després de ${par.ca}, perquè vegis com treballem: ${par.url}`
+      : `${nom}, te paso fotos de antes y después de ${par.es}, para que veas cómo trabajamos: ${par.url}`,
+    asunto: ca ? `La teva reforma: ${serv} · Mans a l'Obra` : `Tu reforma: ${serv} · Mans a l'Obra`,
+    firma: `\n\n${yo} · Mans a l'Obra\nWhatsApp 747 015 239 · www.mansalobra.com`,
+  };
+}
+function horaBuena() { const h = new Date().getHours(); return h >= 9 && h < 22; }
+function bloqueContacto(o) {
+  if (!['nuevo', 'contactado', 'visita', 'presupuesto'].includes(o.estado)) return '';
+  const pref = o.prefiere || (o.telefono ? 'whatsapp' : 'email');
+  const orden = { whatsapp: ['whatsapp', 'telefono', 'email'], telefono: ['telefono', 'whatsapp', 'email'], email: ['email', 'whatsapp', 'telefono'] }[pref];
+  const tiene = { whatsapp: !!o.telefono, telefono: !!o.telefono, email: !!o.email };
+  const btn = {
+    whatsapp: `<button class="btn ${orden[0] === 'whatsapp' ? 'terra' : 'line'} full" data-cmsg="primer" data-op="${o.id}">💬 Primer mensaje por WhatsApp</button>`,
+    telefono: `<a class="btn ${orden[0] === 'telefono' ? 'terra' : 'line'} full" href="tel:${digitos(o.telefono)}" data-cllam="${o.id}">📞 Llamar</a>`,
+    email: `<button class="btn ${orden[0] === 'email' ? 'terra' : 'line'} full" data-cmail="${o.id}">✉️ Email de presentación</button>`,
+  };
+  const ca = S.msgLang === 'ca';
+  return `<div class="card contactar">
+    <div class="meta" style="justify-content:space-between"><b style="font-size:16px">Contactar</b>
+      <div class="seg g2" role="group" aria-label="Idioma de los mensajes" style="margin:0;width:auto"><button data-mlang="es" aria-pressed="${!ca}">ES</button><button data-mlang="ca" aria-pressed="${ca}">CA</button></div></div>
+    ${horaBuena() ? '' : '<div class="comentario auto">🌙 Ahora no es buena hora: llama o escribe entre las 9 y las 22 h. Déjalo para mañana a primera hora.</div>'}
+    ${o.estado === 'nuevo' ? `<p class="muted" style="margin:6px 0 10px;font-size:14px">Cuanto antes, mejor: la mayoría elige empresa el mismo día que la contactan.${o.prefiere ? ` Prefiere <b>${esc(PREFIERE[o.prefiere])}</b>: empieza por ahí.` : ''}</p>` : ''}
+    <div style="display:grid;gap:8px">${orden.filter((k) => tiene[k]).map((k) => btn[k]).join('')}
+      ${o.telefono && o.estado !== 'nuevo' ? `<button class="btn line full" data-cmsg="seguimiento" data-op="${o.id}">🔁 Seguimiento (si no contesta en 24 h)</button><button class="btn line full" data-cmsg="fotos" data-op="${o.id}">📸 Fotos de una obra parecida</button>` : ''}</div>
+    <details class="comentario" style="margin-top:10px"><summary><b>Guion para la llamada</b></summary><ol style="margin:8px 0 0;padding-left:20px">
+      <li>«Hola ${esc((o.nombre || '').split(' ')[0])}, soy ${esc(S.nombre || '')} de Mans a l'Obra, te llamo por ${esc((o.servicio || 'tu reforma').toLowerCase())}. ¿Te pillo bien?». Si no, pregunta a qué hora y vuelve a llamar 5-10 minutos después.</li>
+      <li>Escucha y apunta: qué quiere exactamente, medidas aproximadas, estado actual, calidades, para cuándo lo quiere y si ya lo ha visto otra empresa.</li>
+      <li>Da una horquilla de precio aunque falten datos${o.precio_min ? ` (la calculadora dice ${eurF(o.precio_min)}–${eurF(o.precio_max)} + IVA)` : ''}: transmite que sabéis de qué va.</li>
+      <li>Propón la visita gratis con día y hora concretos, y cuenta lo que os diferencia: lo hacéis todo vosotros, fecha por escrito y ningún extra sin su sí.</li>
+      <li>Si dice que es caro: pregunta qué le preocupa. No bajes el precio a cambio de nada; ofrece otra calidad o quitar alguna partida.</li>
+      <li>Al colgar, mándale un WhatsApp confirmando la visita y apunta aquí lo que habéis hablado.</li></ol></details>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">Si no contesta: un intento más por otro medio a las 3-4 h y otro al día siguiente. No más de 2 rondas: no hay que agobiar.</p>
+  </div>`;
+}
+async function enviarContacto(id, tipo) {
+  const o = S.ops.find((x) => x.id === id); if (!o) return;
+  const t = plantillas(o);
+  const hoy = hoyDia();
+  const reg = {
+    primer: { texto: 'Primer mensaje por WhatsApp (plantilla)', paso: 'Si no contesta en 3-4 h: llamar', fecha: hoy, estado: o.estado === 'nuevo' ? 'contactado' : o.estado },
+    seguimiento: { texto: 'Mensaje de seguimiento por WhatsApp', paso: 'Último intento: llamar', fecha: sumaDias(hoy, 2), estado: o.estado },
+    fotos: { texto: 'Le he pasado fotos de una obra parecida', paso: o.proximo_paso || 'Proponer día para la visita', fecha: o.proximo_fecha || sumaDias(hoy, 1), estado: o.estado },
+    email: { texto: 'Email de presentación', paso: 'Si no contesta en 24 h: WhatsApp o llamada', fecha: sumaDias(hoy, 1), estado: o.estado === 'nuevo' ? 'contactado' : o.estado },
+  }[tipo];
+  if (tipo === 'email') location.href = `mailto:${o.email}?subject=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.primer + t.firma)}`;
+  else window.open(`${waLink(o.telefono)}?text=${encodeURIComponent(t[tipo])}`, '_blank');
+  const { error } = await sb.rpc('registrar_oportunidad', { p_id: id, p_canal: tipo === 'email' ? 'email' : 'whatsapp', p_texto: reg.texto, p_estado: reg.estado,
+    p_proximo_paso: reg.paso, p_proximo_fecha: reg.fecha, p_visita: null, p_importe: null, p_motivo: null });
+  if (error) return toast('Error: ' + error.message);
+  delete S.opev[id]; await cargar(); pintar(); toast('Apuntado en el historial');
+}
 
 // ---------------------------------------------------------------- Pressupost amb IA (fotos + veu)
 S.ia = { fotos: [], texto: '', idioma: 'es-ES', grabando: false, ocupado: false, paso: '' };
@@ -1370,6 +1451,9 @@ $root.addEventListener('click', (e) => {
   if (b.id === 'b-addpa') { const d = document.createElement('div'); d.className = 'partida'; d.innerHTML = `<input type="text" class="pa-c" placeholder="Concepto" aria-label="Concepto"><div class="tres"><input type="number" class="pa-q" value="1" step="0.01" aria-label="Cantidad"><input type="text" class="pa-u" value="ud" aria-label="Unidad"><input type="number" class="pa-p" value="0" step="0.01" aria-label="Precio unidad sin IVA"></div><button type="button" class="mini" data-delpa aria-label="Quitar partida">✕</button>`; document.getElementById('partidas').appendChild(d); d.querySelector('input').focus(); return; }
   if (b.id === 'b-plan') { const f = document.getElementById('f-pres'); const plan = planPagos(totalDe(leerPres(f))); document.getElementById('pagos').innerHTML = plan.map((x, i) => `<div class="dos pago" data-i="${i}"><input type="text" class="pg-c" value="${esc(x.concepto)}" aria-label="Cuándo"><input type="number" class="pg-p" value="${x.pct}" min="0" max="100" aria-label="Porcentaje"></div>`).join(''); return totalesPres(); }
   if (b.dataset.enviarpr) return enviarPres(Number(b.dataset.enviarpr));
+  if (b.dataset.cmsg) return enviarContacto(Number(b.dataset.op), b.dataset.cmsg);
+  if (b.dataset.cmail) return enviarContacto(Number(b.dataset.cmail), 'email');
+  if (b.dataset.mlang) { S.msgLang = b.dataset.mlang; return pintar(); }
   if (b.dataset.aceptarpr) return accion(async () => { const r = await sb.from('presupuestos').update({ estado: 'aceptado', aceptado_at: new Date().toISOString(), aceptado_nombre: 'Aceptado de palabra' }).eq('id', b.dataset.aceptarpr); const pr = S.pres.find((p) => p.id === Number(b.dataset.aceptarpr)); if (pr && pr.oportunidad_id) await sb.from('oportunidades').update({ estado: 'aceptado' }).eq('id', pr.oportunidad_id); return r; }, 'Aceptado');
   if (b.dataset.rechazarpr) return accion(() => sb.from('presupuestos').update({ estado: 'rechazado' }).eq('id', b.dataset.rechazarpr), 'Marcado como no aceptado');
   if (b.dataset.crearobra) return (async () => { const { data, error } = await sb.rpc('crear_obra_desde_presupuesto', { p_id: Number(b.dataset.crearobra) }); if (error) return toast('Error: ' + error.message); toast('Obra creada'); await cargar(); location.hash = 'ob/' + data; })();
