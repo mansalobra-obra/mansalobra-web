@@ -632,21 +632,29 @@ function bloqueWaCol(c) {
   const n = waHoy(false), h = new Date().getHours(), dia = new Date().getDay();
   const aviso = n >= MAX_WA_DIA ? `<div class="banner"><p>📵 Hoy ya habéis enviado ${n} primeros mensajes. Mejor parar hasta mañana: si WhatsApp ve muchos mensajes a gente que no os tiene guardados, puede bloquear el número.</p></div>`
     : dia === 0 || dia === 6 || h < 9 || h >= 19 ? `<div class="banner"><p>🌙 Es fuera de horario de oficina: mejor enviarlo un día laborable entre las 9 y las 19 h.</p></div>` : '';
-  const yaEscrito = c.estado !== 'por_contactar';
+  // Només comptem com a «escrit» si a l'historial hi ha la presentació per WhatsApp (no per l'estat, que pot venir d'abans).
+  const ev = S.eventos[c.id];
+  if (!ev) return `<div class="card contactar"><p style="margin:0"><b>Contactar</b> <small class="muted">· cargando…</small></p></div>`;
+  const primer = (ev || []).filter((e) => e.canal === 'whatsapp' && /^Primer mensaje por WhatsApp/.test(e.resultado || '')).pop();
+  const yaEscrito = !!primer;
+  const dias = primer ? Math.floor((Date.now() - new Date(primer.created_at)) / 864e5) : 0;
+  const tocaRec = yaEscrito && dias >= 3;
   const fijo = !esMovil(tels[0]) ? '<p class="muted" style="font-size:14px">Es un fijo: puede que no tenga WhatsApp. Si no sale el chat, llama.</p>' : '';
   return `<div class="card contactar"><p style="margin-top:0"><b>Contactar</b>${n ? ` <small class="muted">· hoy llevas ${n}/${MAX_WA_DIA}</small>` : ''}</p>${aviso}
     ${yaEscrito ? '' : `<button class="btn terra full" data-wacol="${c.id}" data-tel="${esc(tels[0])}">💬 Presentarnos por WhatsApp</button>${fijo}`}
-    ${yaEscrito ? `<p class="muted" style="margin:0 0 8px">¿Ha contestado?</p>
+    ${yaEscrito ? `<p class="muted" style="margin:0 0 8px">Presentación enviada ${dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + dias + ' días'}. ¿Ha contestado?</p>
       <div class="acciones"><button class="btn line" data-wares="interesado" data-ct="${c.id}">✅ Le interesa</button><button class="btn line" data-wares="no" data-ct="${c.id}">🙅 No le interesa</button></div>
-      <button class="btn line full" data-wacol="${c.id}" data-tel="${esc(tels[0])}" data-rec="1">🔁 No contesta: recordatorio por WhatsApp</button>` : ''}
+      ${tocaRec ? `<button class="btn line full" data-wacol="${c.id}" data-tel="${esc(tels[0])}" data-rec="1">🔁 No contesta: recordatorio por WhatsApp</button>`
+        : `<p class="muted" style="font-size:14px">Si no contesta, en 3 días te saldrá en «Para hoy» para mandarle un recordatorio.</p><button class="btn line full" data-wacol="${c.id}" data-tel="${esc(tels[0])}" data-otra="1">↩️ No llegué a enviarlo: abrir otra vez</button>`}` : ''}
     <a class="btn line full" href="tel:${digitos(tels[0])}">📞 Llamar</a>
-    <details style="margin-top:8px"><summary class="muted">Ver el mensaje</summary><div class="comentario" style="white-space:pre-wrap">${esc(msgColaborador(c, yaEscrito ? 'recordatorio' : 'primer'))}</div></details>
+    <details style="margin-top:8px"><summary class="muted">Ver el mensaje</summary><div class="comentario" style="white-space:pre-wrap">${esc(msgColaborador(c, tocaRec ? 'recordatorio' : 'primer'))}</div></details>
     ${siguiente}</div>`;
 }
-async function enviarWaCol(id, tel, rec) {
+async function enviarWaCol(id, tel, rec, otra) {
   const c = S.contactos.find((x) => x.id === id); if (!c) return;
   const txt = msgColaborador(c, rec ? 'recordatorio' : 'primer');
   window.open(waLink(tel) + '?text=' + encodeURIComponent(txt), '_blank');
+  if (otra) return;
   if (!rec) waHoy(true);
   const hoy = hoyDia(), laborable = (n) => { let d = hoy; while (n > 0) { d = sumaDias(d, 1); const w = new Date(d + 'T12:00').getDay(); if (w && w < 6) n--; } return d; };
   const { error } = await sb.rpc('registrar_contacto', {
@@ -1616,7 +1624,7 @@ $root.addEventListener('click', (e) => {
   if (b.id === 'b-addpa') { const d = document.createElement('div'); d.className = 'partida'; d.innerHTML = `<input type="text" class="pa-c" placeholder="Concepto" aria-label="Concepto"><div class="tres"><input type="number" class="pa-q" value="1" step="0.01" aria-label="Cantidad"><input type="text" class="pa-u" value="ud" aria-label="Unidad"><input type="number" class="pa-p" value="0" step="0.01" aria-label="Precio unidad sin IVA"></div><button type="button" class="mini" data-delpa aria-label="Quitar partida">✕</button>`; document.getElementById('partidas').appendChild(d); d.querySelector('input').focus(); return; }
   if (b.id === 'b-plan') { const f = document.getElementById('f-pres'); const plan = planPagos(totalDe(leerPres(f))); document.getElementById('pagos').innerHTML = plan.map((x, i) => `<div class="dos pago" data-i="${i}"><input type="text" class="pg-c" value="${esc(x.concepto)}" aria-label="Cuándo"><input type="number" class="pg-p" value="${x.pct}" min="0" max="100" aria-label="Porcentaje"></div>`).join(''); return totalesPres(); }
   if (b.dataset.enviarpr) return enviarPres(Number(b.dataset.enviarpr));
-  if (b.dataset.wacol) return enviarWaCol(Number(b.dataset.wacol), b.dataset.tel, !!b.dataset.rec);
+  if (b.dataset.wacol) return enviarWaCol(Number(b.dataset.wacol), b.dataset.tel, !!b.dataset.rec, !!b.dataset.otra);
   if (b.dataset.wares) return respuestaCol(Number(b.dataset.ct), b.dataset.wares);
   if (b.dataset.cmsg) return enviarContacto(Number(b.dataset.op), b.dataset.cmsg);
   if (b.dataset.cmail) return enviarContacto(Number(b.dataset.cmail), 'email');
