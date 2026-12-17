@@ -350,6 +350,7 @@ function vistaContacto(id) {
     ${c.proximo_fecha || c.proximo_paso ? `<div class="comentario"><b>Próximo paso:</b> ${esc(c.proximo_paso || 'Seguimiento')}${c.proximo_fecha ? ' · ' + esc(diaCorto(c.proximo_fecha)) : ''}</div>` : ''}
     <p class="muted" style="margin:10px 0 0;font-size:14px">Lo lleva: <b>${esc(c.responsable || 'nadie todavía')}</b>${c.ultimo_contacto ? ' · último contacto ' + esc(fecha(c.ultimo_contacto)) : ''}</p>
   </article>
+  ${bloqueWaCol(c)}
   <h3>Apuntar un contacto</h3>
   <form id="f-ev" class="card form" data-id="${c.id}">
     <div class="seg" role="radiogroup" aria-label="Cómo">${['llamada', 'visita', 'whatsapp', 'email'].map((k, i) => `<label><input type="radio" name="canal" value="${k}" ${i === 0 ? 'checked' : ''}><span>${CANAL[k]}</span></label>`).join('')}</div>
@@ -599,6 +600,74 @@ async function guardarOp(form) {
   if (!id) capLimpiar();
   toast(id ? 'Guardado' : 'Cliente añadido');
   await cargar(); location.hash = 'op/' + r.data.id; pintar();
+}
+
+// ---------------------------------------------------------------- Contactar col·laboradors per WhatsApp (missatge en català + web amb imatge per reenviar)
+const WEB_COL = 'https://www.mansalobra.com/colaboradors/';
+const MAX_WA_DIA = 15;
+const esMovil = (t) => /^[67]/.test(digitos(t).replace(/^34(?=\d{9}$)/, ''));
+function waHoy(sumar) {
+  const k = 'wa-col-' + hoyISO();
+  let n = 0; try { n = Number(localStorage.getItem(k) || 0); if (sumar) localStorage.setItem(k, String(++n)); } catch (_) { /* res */ }
+  return n;
+}
+function msgColaborador(c, tipo) {
+  const h = new Date().getHours();
+  const p = (c.personas || '').split(/[,;(/]| - /)[0].trim();
+  const nom = p && p.length <= 25 && !/\d/.test(p) ? ', ' + p.split(' ')[0] : '';
+  const hola = (h >= 14 ? 'Bona tarda' : 'Bon dia') + nom + '!';
+  if (tipo === 'recordatorio') return `${hola} Us vaig escriure fa uns dies: som en David i en Llorenç, de Mans a l'Obra (reformes i reparacions al Vallès). Si en algun moment teniu una feina per a algun propietari o client, aquí ens teniu. Ho fem tot nosaltres i anem de seguida a veure-ho.\n\n${WEB_COL}\n\nGràcies i bona setmana!`;
+  const perQue = {
+    administrador: "Treballem amb administradors de finques de la zona: si teniu comunitats o propietaris que necessitin una reparació o una reforma, ens en fem càrrec i us tenim al corrent de tot.",
+    inmobiliaria: "Treballem amb immobiliàries de la zona: posem a punt pisos abans de vendre'ls o llogar-los (pintura, reparacions, cuines i banys) i fem les reformes dels vostres compradors.",
+  }[c.tipo] || "Treballem amb professionals de la zona: si teniu clients que necessitin una reparació o una reforma, ens en fem càrrec i us tenim al corrent.";
+  return `${hola} Som en David i en Llorenç, de Mans a l'Obra: fem reformes i reparacions a Sabadell i a tot el Vallès, i ho fem tot nosaltres (paleta, pintura, lampisteria, electricitat, cuines i banys).\n\n${perQue}\n\nAquí teniu qui som i una imatge per reenviar als vostres clients 👇\n${WEB_COL}\n\nUs va bé que en parlem 5 minuts aquesta setmana?`;
+}
+function bloqueWaCol(c) {
+  if (c.estado === 'descartado' || c.estado === 'colaboracion') return '';
+  const tels = (c.telefonos || []).filter((t) => digitos(t).length >= 9).sort((a, b) => esMovil(b) - esMovil(a));
+  const sig = S.contactos.find((x) => x.id !== c.id && x.estado === 'por_contactar' && (x.telefonos || []).some(esMovil) && (!S.cf.tipo || x.tipo === S.cf.tipo) && (!S.cf.muni || x.municipio === S.cf.muni));
+  const siguiente = sig ? `<a class="btn line full" href="#ct/${sig.id}">➡️ Siguiente por contactar: ${esc(sig.nombre)}</a>` : '';
+  if (!tels.length) return `<div class="card contactar"><p style="margin-top:0"><b>Contactar</b></p><p class="muted">No tiene teléfono: búscalo en su web o en Google y añádelo en «Editar datos».</p>${siguiente}</div>`;
+  const n = waHoy(false), h = new Date().getHours(), dia = new Date().getDay();
+  const aviso = n >= MAX_WA_DIA ? `<div class="banner"><p>📵 Hoy ya habéis enviado ${n} primeros mensajes. Mejor parar hasta mañana: si WhatsApp ve muchos mensajes a gente que no os tiene guardados, puede bloquear el número.</p></div>`
+    : dia === 0 || dia === 6 || h < 9 || h >= 19 ? `<div class="banner"><p>🌙 Es fuera de horario de oficina: mejor enviarlo un día laborable entre las 9 y las 19 h.</p></div>` : '';
+  const yaEscrito = c.estado !== 'por_contactar';
+  const fijo = !esMovil(tels[0]) ? '<p class="muted" style="font-size:14px">Es un fijo: puede que no tenga WhatsApp. Si no sale el chat, llama.</p>' : '';
+  return `<div class="card contactar"><p style="margin-top:0"><b>Contactar</b>${n ? ` <small class="muted">· hoy llevas ${n}/${MAX_WA_DIA}</small>` : ''}</p>${aviso}
+    ${yaEscrito ? '' : `<button class="btn terra full" data-wacol="${c.id}" data-tel="${esc(tels[0])}">💬 Presentarnos por WhatsApp</button>${fijo}`}
+    ${yaEscrito ? `<p class="muted" style="margin:0 0 8px">¿Ha contestado?</p>
+      <div class="acciones"><button class="btn line" data-wares="interesado" data-ct="${c.id}">✅ Le interesa</button><button class="btn line" data-wares="no" data-ct="${c.id}">🙅 No le interesa</button></div>
+      <button class="btn line full" data-wacol="${c.id}" data-tel="${esc(tels[0])}" data-rec="1">🔁 No contesta: recordatorio por WhatsApp</button>` : ''}
+    <a class="btn line full" href="tel:${digitos(tels[0])}">📞 Llamar</a>
+    <details style="margin-top:8px"><summary class="muted">Ver el mensaje</summary><div class="comentario" style="white-space:pre-wrap">${esc(msgColaborador(c, yaEscrito ? 'recordatorio' : 'primer'))}</div></details>
+    ${siguiente}</div>`;
+}
+async function enviarWaCol(id, tel, rec) {
+  const c = S.contactos.find((x) => x.id === id); if (!c) return;
+  const txt = msgColaborador(c, rec ? 'recordatorio' : 'primer');
+  window.open(waLink(tel) + '?text=' + encodeURIComponent(txt), '_blank');
+  if (!rec) waHoy(true);
+  const hoy = hoyDia(), laborable = (n) => { let d = hoy; while (n > 0) { d = sumaDias(d, 1); const w = new Date(d + 'T12:00').getDay(); if (w && w < 6) n--; } return d; };
+  const { error } = await sb.rpc('registrar_contacto', {
+    p_id: id, p_canal: 'whatsapp',
+    p_resultado: rec ? 'Recordatorio por WhatsApp' : "Primer mensaje por WhatsApp (presentación en catalán + web con la imagen para reenviar)",
+    p_estado: c.estado === 'por_contactar' ? 'contactado' : null,
+    p_proximo_paso: rec ? 'Si no contesta: llamar' : 'Mirar si ha contestado al WhatsApp; si no, llamar',
+    p_proximo_fecha: laborable(rec ? 4 : 3), p_condiciones: null,
+  });
+  if (error) return toast('Se ha abierto WhatsApp, pero no se ha podido apuntar: ' + error.message);
+  delete S.eventos[id]; toast(rec ? 'Recordatorio apuntado' : 'Marcado como contactado');
+  await cargar(); pintar();
+}
+async function respuestaCol(id, que) {
+  const hoy = hoyDia();
+  const r = que === 'interesado'
+    ? { p_resultado: 'Ha contestado al WhatsApp: le interesa', p_estado: 'interesado', p_proximo_paso: 'Quedar para presentarnos y llevar tarjetas', p_proximo_fecha: sumaDias(hoy, 2) }
+    : { p_resultado: 'Ha contestado al WhatsApp: no le interesa', p_estado: 'descartado', p_proximo_paso: null, p_proximo_fecha: null };
+  const { error } = await sb.rpc('registrar_contacto', { p_id: id, p_canal: 'whatsapp', p_condiciones: null, ...r });
+  if (error) return toast('Error: ' + error.message);
+  delete S.eventos[id]; toast('Apuntado'); await cargar(); pintar();
 }
 
 // ---------------------------------------------------------------- Client nou des d'una captura (IA)
@@ -1547,6 +1616,8 @@ $root.addEventListener('click', (e) => {
   if (b.id === 'b-addpa') { const d = document.createElement('div'); d.className = 'partida'; d.innerHTML = `<input type="text" class="pa-c" placeholder="Concepto" aria-label="Concepto"><div class="tres"><input type="number" class="pa-q" value="1" step="0.01" aria-label="Cantidad"><input type="text" class="pa-u" value="ud" aria-label="Unidad"><input type="number" class="pa-p" value="0" step="0.01" aria-label="Precio unidad sin IVA"></div><button type="button" class="mini" data-delpa aria-label="Quitar partida">✕</button>`; document.getElementById('partidas').appendChild(d); d.querySelector('input').focus(); return; }
   if (b.id === 'b-plan') { const f = document.getElementById('f-pres'); const plan = planPagos(totalDe(leerPres(f))); document.getElementById('pagos').innerHTML = plan.map((x, i) => `<div class="dos pago" data-i="${i}"><input type="text" class="pg-c" value="${esc(x.concepto)}" aria-label="Cuándo"><input type="number" class="pg-p" value="${x.pct}" min="0" max="100" aria-label="Porcentaje"></div>`).join(''); return totalesPres(); }
   if (b.dataset.enviarpr) return enviarPres(Number(b.dataset.enviarpr));
+  if (b.dataset.wacol) return enviarWaCol(Number(b.dataset.wacol), b.dataset.tel, !!b.dataset.rec);
+  if (b.dataset.wares) return respuestaCol(Number(b.dataset.ct), b.dataset.wares);
   if (b.dataset.cmsg) return enviarContacto(Number(b.dataset.op), b.dataset.cmsg);
   if (b.dataset.cmail) return enviarContacto(Number(b.dataset.cmail), 'email');
   if (b.dataset.mlang) { S.msgLang = b.dataset.mlang; return pintar(); }
