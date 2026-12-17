@@ -28,3 +28,6 @@ verify_jwt = false
 
 [functions.presupuesto-ia]
 verify_jwt = false
+
+[functions.cliente-ia]
+verify_jwt = false

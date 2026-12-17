@@ -1,5 +1,5 @@
 // Service worker de l'app de Mans a l'Obra: notificacions push i obrir l'app.
-const VERSION = 'mao-app-11';
+const VERSION = 'mao-app-12';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['/app/', '/app/app.js', '/app/supabase.js', '/app/icons/icon-192.png'])).catch(() => {}));
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== VERSION && k !== 'mao-compartido') await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -16,6 +16,22 @@ self.addEventListener('activate', (e) => {
 // Xarxa primer (l'app sempre fresca); la memòria cau només si no hi ha connexió.
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
+  // Captura compartida des d'una altra app (Cronoshare, WhatsApp…): la guardem i obrim «Nuevo cliente», que la llegeix amb IA.
+  if (e.request.method === 'POST' && u.pathname === '/app/compartir') {
+    e.respondWith((async () => {
+      try {
+        const fd = await e.request.formData();
+        const c = await caches.open('mao-compartido');
+        for (const k of await c.keys()) await c.delete(k);
+        let i = 0;
+        for (const f of fd.getAll('imagenes')) if (f && f.size) await c.put(`/app/compartido/${i++}`, new Response(f, { headers: { 'content-type': f.type || 'image/jpeg' } }));
+        const t = ['title', 'text', 'url'].map((k) => fd.get(k)).filter(Boolean).join('\n');
+        if (t) await c.put('/app/compartido/texto', new Response(t));
+      } catch (_) { /* res */ }
+      return Response.redirect('/app/#op/nuevo', 303);
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith('/app/')) return;
   e.respondWith((async () => {
     try {

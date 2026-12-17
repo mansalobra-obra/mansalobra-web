@@ -492,7 +492,7 @@ function vistaOps() {
       <button data-of="" aria-pressed="${!f}">En marcha ${cuenta('')}</button>
       ${Object.keys(EST_OP).map((e) => `<button data-of="${e}" aria-pressed="${f === e}">${EST_OP[e]} ${cuenta(e)}</button>`).join('')}</div>
     ${lista.length ? `<div class="lista">${lista.map(filaOp).join('')}</div>` : '<div class="vacio">Aún no hay clientes aquí. Cuando alguien pida que le llaméis desde la calculadora de la web, aparecerá solo.</div>'}
-    <a class="btn line full" href="#op/nuevo" style="margin-top:14px">+ Añadir cliente</a>`;
+    <a class="btn terra full iabtn" href="#op/nuevo" style="margin-top:14px">+ Añadir cliente<small>Desde una captura (Cronoshare, WhatsApp…) o a mano</small></a>`;
 }
 
 function vistaOp(id) {
@@ -596,8 +596,103 @@ async function guardarOp(form) {
   const r = id ? await sb.from('oportunidades').update(fila).eq('id', id).select().single() : await sb.from('oportunidades').insert(fila).select().single();
   b.disabled = false;
   if (r.error) return toast('Error: ' + r.error.message);
+  if (!id) capLimpiar();
   toast(id ? 'Guardado' : 'Cliente añadido');
   await cargar(); location.hash = 'op/' + r.data.id; pintar();
+}
+
+// ---------------------------------------------------------------- Client nou des d'una captura (IA)
+S.cap = { fotos: [], texto: '', ocupado: false, res: null, aviso: '' };
+function capLimpiar() { S.cap.fotos.forEach((x) => URL.revokeObjectURL(x.url)); S.cap = { fotos: [], texto: '', ocupado: false, res: null, aviso: '' }; }
+
+function bloqueCaptura() {
+  const C = S.cap;
+  if (C.ocupado) return `<div class="card iacard"><p class="iabusy"><span class="spin"></span> Leyendo la captura…</p></div>`;
+  const fotos = C.fotos.map((x, i) => `<div class="iaf"><img src="${x.url}" alt="Captura ${i + 1}"><button type="button" data-capdel="${i}" aria-label="Quitar">×</button></div>`).join('');
+  return `<div class="card iacard">
+    <p style="margin-top:0"><b>⚡ Rápido: desde una captura</b><br><span class="muted">Haz captura de la solicitud (Cronoshare, Habitissimo, WhatsApp, un correo…) y la IA rellena la ficha. También puedes compartir la captura directamente a la app.</span></p>
+    ${C.aviso ? `<div class="banner"><p>${esc(C.aviso)}</p></div>` : ''}
+    ${fotos ? `<div class="iafs">${fotos}</div>` : ''}
+    <div class="acciones"><label class="btn line" for="cap-file">📷 Elegir captura</label><button type="button" class="btn line" id="cap-paste">📋 Pegar</button></div>
+    <input type="file" id="cap-file" accept="image/*" multiple hidden>
+    <textarea id="cap-txt" placeholder="…o pega aquí el texto de la solicitud" style="margin-top:10px">${esc(C.texto)}</textarea>
+    <button type="button" class="btn terra full" id="cap-go">✨ Rellenar la ficha con IA</button></div>`;
+}
+
+async function capB64(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+function capAnadir(files) {
+  for (const f of [...files].slice(0, 6 - S.cap.fotos.length)) S.cap.fotos.push({ file: f, url: URL.createObjectURL(f) });
+}
+
+let capCompartidoVisto = false;
+async function capCompartido() {
+  if (capCompartidoVisto || !('caches' in window)) return false;
+  capCompartidoVisto = true;
+  try {
+    const c = await caches.open('mao-compartido');
+    const ks = await c.keys(); if (!ks.length) return false;
+    for (const k of ks) {
+      const r = await c.match(k);
+      if (k.url.endsWith('/texto')) S.cap.texto = await r.text(); else capAnadir([new File([await r.blob()], 'captura.jpg', { type: r.headers.get('content-type') || 'image/jpeg' })]);
+      await c.delete(k);
+    }
+    return true;
+  } catch (_) { return false; }
+}
+
+function montarCaptura() {
+  const t = document.getElementById('cap-txt');
+  if (t) t.oninput = () => { S.cap.texto = t.value; };
+  const f = document.getElementById('cap-file');
+  if (f) f.onchange = () => { capAnadir(f.files); capLeer(); };
+  document.querySelectorAll('[data-capdel]').forEach((b) => b.onclick = () => { const [x] = S.cap.fotos.splice(Number(b.dataset.capdel), 1); URL.revokeObjectURL(x.url); pintar(); });
+  const go = document.getElementById('cap-go');
+  if (go) go.onclick = capLeer;
+  const pg = document.getElementById('cap-paste');
+  if (pg) pg.onclick = async () => {
+    try {
+      let hay = false;
+      if (navigator.clipboard?.read) {
+        for (const it of await navigator.clipboard.read()) {
+          const tipo = it.types.find((x) => x.startsWith('image/'));
+          if (tipo) { capAnadir([new File([await it.getType(tipo)], 'captura.png', { type: tipo })]); hay = true; }
+          else if (it.types.includes('text/plain')) { S.cap.texto = (S.cap.texto ? S.cap.texto + '\n' : '') + await (await it.getType('text/plain')).text(); hay = true; }
+        }
+      } else if (navigator.clipboard?.readText) { const x = await navigator.clipboard.readText(); if (x) { S.cap.texto = x; hay = true; } }
+      if (!hay) return toast('No hay nada copiado');
+      capLeer();
+    } catch (_) { toast('El móvil no deja pegar desde el botón: mantén pulsado el cuadro de texto y pega, o elige la captura'); t && t.focus(); }
+  };
+  capCompartido().then((hay) => { if (hay) capLeer(); });
+}
+
+async function capLeer() {
+  const C = S.cap;
+  if (!C.fotos.length && !C.texto.trim()) return toast('Elige una captura o pega el texto');
+  C.ocupado = true; C.aviso = ''; pintar();
+  try {
+    const imagenes = [];
+    for (const x of C.fotos) imagenes.push(await capB64(x.file));
+    const { data, error } = await sb.functions.invoke('cliente-ia', { body: { imagenes, texto: C.texto } });
+    const err = error ? (await error.context?.json?.().catch(() => null))?.error || error.message : data && data.error;
+    if (err) throw new Error(err);
+    const dup = data.telefono && S.ops.find((o) => digitos(o.telefono) && digitos(o.telefono) === digitos(data.telefono) && !['terminado', 'perdido'].includes(o.estado));
+    C.res = { ...data, prefiere: data.prefiere || null };
+    C.aviso = dup ? `Ojo: ya tenéis a ${dup.nombre} con este teléfono.` : data.aviso || '';
+    C.ocupado = false; pintar();
+    toast('Ficha rellenada: revísala');
+    document.getElementById('op-nombre')?.closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    C.ocupado = false; pintar();
+    toast('No se ha podido leer: ' + (e.message || e));
+  }
 }
 
 // ================================================================ CRM: obres, pressupostos, cobraments, despeses
@@ -1293,7 +1388,7 @@ function pintar() {
   else if (r.startsWith('pr/nuevo/')) cuerpo = vistaPres(null, Number(r.slice(9)));
   else if (r.startsWith('pr/')) cuerpo = vistaPres(Number(r.slice(3)));
   else if (r.startsWith('gasto/nuevo')) cuerpo = vistaGasto(r.split('/')[2] ? Number(r.split('/')[2]) : null);
-  else if (r === 'op/nuevo') cuerpo = `<p><a href="#clientes">← Clientes</a></p><h2>Nuevo cliente</h2><p class="muted">Alguien que os ha llamado, escrito por WhatsApp o que os han recomendado.</p><div class="card">${formOp()}</div>`;
+  else if (r === 'op/nuevo') cuerpo = `<p><a href="#clientes">← Clientes</a></p><h2>Nuevo cliente</h2>${bloqueCaptura()}<div class="card">${S.cap.res ? '<p style="margin-top:0"><b>✨ Rellenado con IA:</b> revísalo y pulsa «Añadir cliente».</p>' : '<p class="muted" style="margin-top:0">O a mano: alguien que os ha llamado, escrito o que os han recomendado.</p>'}${formOp(S.cap.res || {})}</div>`;
   else if (r.startsWith('op/')) cuerpo = vistaOp(Number(r.slice(3)));
   else if (r.startsWith('ct/')) cuerpo = vistaContacto(Number(r.slice(3)));
   else if (r === 'clientes') cuerpo = vistaClientes();
@@ -1306,6 +1401,7 @@ function pintar() {
     <button id="b-aj" aria-label="Ajustes">Ajustes</button></header>
     <main>${cuerpo}</main>
     <nav class="tabs" aria-label="Secciones">${Object.keys(AREAS).map(tab).join('')}</nav>`;
+  if (r === 'op/nuevo') setTimeout(montarCaptura, 0);
   if (r.startsWith('pr/ia')) setTimeout(montarIA, 0); else if (r.startsWith('pr/')) setTimeout(montarIAPres, 0);
   if ('setAppBadge' in navigator) { const k = pendientes().length; k ? navigator.setAppBadge(k).catch(() => {}) : navigator.clearAppBadge().catch(() => {}); }
 }
