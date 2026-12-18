@@ -62,6 +62,24 @@ async function tarea(db: ReturnType<typeof admin>, t: string, error?: string, pr
     const { data: p } = await db.from("propuestas").select("*").eq("id", idTxt).maybeSingle();
     if (!p) throw new Error("No encuentro la propuesta");
     const rama = p.clave as string, carpeta = p.contenido?.carpeta as string;
+    if (p.tipo === "reel") {
+      // Reel: Claude corregeix el reel.json; el workflow el puja i torna a muntar el vídeo.
+      const actualR = JSON.parse(await texto(`${RAW}/${rama}/${carpeta}/reel.json`) || "null");
+      if (!actualR) throw new Error("No encuentro el reel.json de la propuesta");
+      const pideR = `${p.decidido_por ?? "El equipo"} pide estos CAMBIOS en el Reel: «${p.comentario ?? ""}».\n\nreel.json actual:\n${JSON.stringify(actualR, null, 1)}\n\n` +
+        `Aplica exactamente lo que piden (en la voz, los títulos, las escenas o el texto del post, donde haga falta) y no cambies nada más. ` +
+        `Mantén el mismo formato de reel.json (sección «Formato de reel.json» de las instrucciones) y usa solo fotos que ya salgan en el reel.json actual.\n\n` +
+        `Devuelve SOLO el reel.json completo dentro de <post>...</post>, JSON válido.`;
+      const reel = await claude(sistema.replace(FORMATO, ""), pideR, false);
+      // Si encara falten més de 30 minuts per a les 19:00 (Madrid), es publica sola a les 19:00; si no, l'aproven a mà.
+      const ara = new Date();
+      const madrid = new Date(ara.toLocaleString("en-US", { timeZone: "Europe/Madrid" }));
+      const offset = Math.round((madrid.getTime() - ara.getTime()) / 36e5);
+      const dia = madrid.toISOString().slice(0, 10);
+      const set19 = new Date(`${dia}T19:00:00${offset >= 0 ? "+" : "-"}${String(Math.abs(offset)).padStart(2, "0")}:00`);
+      if (set19.getTime() - ara.getTime() > 30 * 60e3) reel.auto_publicar = `${dia}T19:00:00+0${offset}:00`; else delete reel.auto_publicar;
+      return { rama, carpeta, reel, titulo: p.titulo, nueva: false };
+    }
     const actual = previo ?? JSON.parse(await texto(`${RAW}/${rama}/${carpeta}/post.json`) || "null");
     if (!actual) throw new Error("No encuentro el post.json de la propuesta");
     const pide = `${p.decidido_por ?? "El equipo"} pide estos CAMBIOS: «${p.comentario ?? ""}».\n\nPublicación actual:\n${JSON.stringify(actual, null, 1)}\n\n` +

@@ -7,6 +7,7 @@ name: Xarxes · proposta a l'app
 on:
   push:
     branches: ['social/**']
+  workflow_dispatch:   # el llança «xarxes-rehacer» després de corregir un Reel
 
 permissions:
   contents: write

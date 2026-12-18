@@ -12,6 +12,7 @@ on:
 permissions:
   contents: write
   id-token: write
+  actions: write
 
 concurrency:
   group: xarxes-rehacer
@@ -32,6 +33,7 @@ jobs:
       - name: Fer-ho
         env:
           TAREA: ${{ inputs.tarea }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "Mans a l'Obra (agent)"
@@ -64,6 +66,16 @@ jobs:
                   sh("git", "checkout", "-B", rama, f"origin/{rama}")
               else:
                   sh("git", "checkout", "-B", rama)
+              if res.get("reel"):
+                  # Reel: es puja el reel.json corregit i es torna a muntar el vídeo (workflow de propostes, que l'envia a l'app)
+                  d = pathlib.Path(carpeta); d.mkdir(parents=True, exist_ok=True)
+                  (d / "reel.json").write_text(json.dumps(res["reel"], ensure_ascii=False, indent=1), encoding="utf-8")
+                  sh("git", "add", carpeta)
+                  sh("git", "commit", "-m", "Xarxes (canvis): " + (res["reel"].get("titulo") or res.get("titulo") or ""))
+                  sh("git", "push", "origin", f"HEAD:refs/heads/{rama}")
+                  sh("gh", "workflow", "run", "xarxes-proposta.yml", "--ref", rama)
+                  llamar("rehacer", {"tarea": tarea, "hecho": True})
+                  raise SystemExit(0)
               post, error = res["post"], None
               for intento in range(3):
                   d = pathlib.Path(carpeta); d.mkdir(parents=True, exist_ok=True)
