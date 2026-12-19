@@ -1,5 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
+- 2026-12-19 · PUBLICADA · «Reel: abans de dir sí a una obra, demana això» · rama social/2026-12-19-reel-abans-de-dir-si
 - 2026-12-17 · PUBLICADA · «Reel: de escombros a cocina abierta (Sabadell)» · rama social/2026-12-17-reel-cocina-sabadell
 - 2026-12-16 · PUBLICADA · «Reel: frisat de fusta, treure'l o pintar-lo?» · rama social/2026-12-16-reel-frisat-fusta
 - 2026-12-14 · PUBLICADA · «Reel: trabajamos en todo el Vallès» · rama social/2026-12-15-reel-zonas
