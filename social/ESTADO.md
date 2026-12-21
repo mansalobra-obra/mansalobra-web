@@ -1,6 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
-- 2026-12-21 · PENDIENTE de aprobar · «Reel: cuina low cost a Castellar del Vallès» · rama social/2026-12-21-reel-cuina-castellar
+- 2026-12-21 · PUBLICADA · «Reel: cuina low cost a Castellar del Vallès» · rama social/2026-12-21-reel-cuina-castellar
 - 2026-12-20 · PUBLICADA · «Reel: inodoro suspendido, ¿dónde está la cisterna?» · rama social/2026-12-20-reel-inodoro-suspendido
 - 2026-12-19 · PUBLICADA · «Reel: abans de dir sí a una obra, demana això» · rama social/2026-12-19-reel-abans-de-dir-si
 - 2026-12-17 · PUBLICADA · «Reel: de escombros a cocina abierta (Sabadell)» · rama social/2026-12-17-reel-cocina-sabadell
