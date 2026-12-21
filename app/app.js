@@ -210,6 +210,7 @@ function vistaInicio() {
   const pend = pendientes();
   return `${bannerAvisos()}
     <h2>Hola${S.nombre ? ', ' + esc(S.nombre) : ''}</h2>
+    <a class="btn line full" href="#material" style="margin:4px 0 6px">📸 Subir fotos y vídeos de obras</a>
     <h3>Necesita tu OK (${pend.length})</h3>
     ${pend.length ? pend.map((p) => tarjeta(p)).join('') : '<div class="vacio">Nada pendiente. Todo al día 👌</div>'}
     ${bloqueTareas()}
@@ -225,6 +226,7 @@ function vistaMarketing() {
   const lista = S.filtroMk === 'pendientes' ? todas.filter((p) => ['pendiente', 'cambios', 'aprobada', 'ejecutando', 'programada'].includes(p.estado)) : todas;
   return `<h2>Marketing</h2>
     <p class="muted">Blog y redes. Los agentes dejan aquí sus propuestas; solo se publica lo que apruebas.</p>
+    ${tarjetaMaterialEntrada()}
     <form id="f-encargo" class="card form"><label for="enc" style="margin-top:0">Pídele algo al agente de redes</label>
       <textarea id="enc" required placeholder="Ej.: haz un post sobre la ayuda para cambiar ventanas en Sant Cugat · cambia el texto de la tarima: en la visita te enseñamos calidades"></textarea>
       <button class="btn terra full" type="submit">Enviar al agente</button>
@@ -600,6 +602,227 @@ async function guardarOp(form) {
   if (!id) capLimpiar();
   toast(id ? 'Guardado' : 'Cliente añadido');
   await cargar(); location.hash = 'op/' + r.data.id; pintar();
+}
+
+// ---------------------------------------------------------------- Fotos y vídeos de obras (material per a xarxes)
+const ETAPAS = { antes: 'Antes', durante: 'Durante', despues: 'Después' };
+const TRABAJOS = ['Reforma integral', 'Baño', 'Cocina', 'Pintura', 'Suelo', 'Pladur', 'Fontanería', 'Electricidad', 'Fachada', 'Otra'];
+const PARTE = 45 * 1024 * 1024;
+S.mat = { obras: null, items: {}, espacio: null, borrar: null };
+S.subida = { cola: [], hecho: 0, total: 0, fallos: 0, activo: false, aviso: '' };
+
+async function cargarMaterial() {
+  const [o, m, e] = await Promise.all([
+    sb.from('material_obras').select('*').order('created_at', { ascending: false }),
+    sb.from('material').select('*').order('id'),
+    sb.rpc('material_espacio'),
+  ]);
+  if (o.error) { toast('No se ha podido cargar: ' + o.error.message); S.mat.obras = []; return; }
+  S.mat.obras = o.data || [];
+  S.mat.items = {};
+  (m.data || []).forEach((x) => (S.mat.items[x.obra_id] ||= []).push(x));
+  S.mat.espacio = e.data ?? null;
+  const pend = [];
+  for (const x of m.data || []) { const t = miniatura(x); if (t) pend.push(t); }
+  await firmar('material', pend.slice(0, 400)).catch(() => {});
+  if (ruta().startsWith('material')) pintar();
+}
+const miniatura = (x) => x.tipo === 'foto' ? (x.ruta ? x.ruta.replace(/\.jpg$/, '_t.jpg') : null) : x.poster;
+const mb = (n) => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.round((n || 0) / 1e6) + ' MB';
+
+function tarjetaMaterialEntrada() {
+  return `<a class="card fila-material" href="#material"><span style="font-size:30px">📸</span><span><b>Fotos y vídeos de obras</b><small>Subid aquí todo lo que tengáis: el agente de redes lo usa para hacer publicaciones.</small></span></a>`;
+}
+
+function bloqueSubida() {
+  const U = S.subida;
+  if (!U.total) return '';
+  const pct = Math.round((U.hecho / U.total) * 100);
+  return `<div class="card subida" id="subida"><p style="margin:0 0 8px"><b>${U.activo ? `Subiendo ${Math.min(U.hecho + 1, U.total)} de ${U.total}…` : `Subidos ${U.hecho - U.fallos} de ${U.total}`}</b>${U.fallos ? ` · <span style="color:#B4462A">${U.fallos} con error</span>` : ''}</p>
+    <div class="barra"><span style="width:${pct}%"></span></div>
+    ${U.aviso ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${esc(U.aviso)}</p>` : U.activo ? '<p class="muted" style="margin:8px 0 0;font-size:14px">No cierres la app hasta que termine. Puedes seguir mirando otras cosas.</p>' : ''}</div>`;
+}
+
+function vistaMaterial() {
+  if (S.mat.obras === null) { S.mat.obras = undefined; cargarMaterial(); }
+  const obras = S.mat.obras || [];
+  return `<p><a href="#marketing">← Marketing</a></p><h2>Fotos y vídeos de obras</h2>
+    <p class="muted">Una carpeta por obra: fotos de antes, durante y después, y vídeos. La IA describe cada foto y el agente de redes las usa para hacer publicaciones; nada se publica sin vuestro OK. Fotos con gente o datos personales no se usan.</p>
+    ${bloqueSubida()}
+    <a class="btn terra full" href="#material/nueva">+ Nueva obra</a>
+    ${obras.length ? `<div class="lista" style="margin-top:14px">${obras.map((o) => {
+      const it = S.mat.items[o.id] || [];
+      const portada = it.find((x) => x.etapa === 'despues' && miniatura(x)) || it.find((x) => miniatura(x));
+      const u = portada && urlFoto['material:' + miniatura(portada)];
+      const nf = it.filter((x) => x.tipo === 'foto').length, nv = it.filter((x) => x.tipo === 'video').length;
+      return `<a class="fila" href="#material/${o.id}">${u ? `<img class="mini-obra" src="${u}" alt="">` : '<span class="mini-obra vacia">📁</span>'}<span><b>${esc(o.nombre)}</b><small>${esc([o.municipio, o.trabajo, o.fecha].filter(Boolean).join(' · '))}${it.length ? ` · ${nf} foto${nf === 1 ? '' : 's'}${nv ? ` · ${nv} vídeo${nv === 1 ? '' : 's'}` : ''}` : ' · vacía'}</small></span></a>`;
+    }).join('')}</div>` : S.mat.obras ? '<div class="vacio">Aún no hay ninguna obra. Crea la primera y sube sus fotos.</div>' : '<p class="muted">Cargando…</p>'}
+    ${S.mat.espacio != null ? `<p class="muted" style="font-size:14px">Espacio usado: ${mb(S.mat.espacio)}</p>` : ''}`;
+}
+
+function vistaMaterialNueva() {
+  return `<p><a href="#material">← Fotos y vídeos</a></p><h2>Nueva obra</h2>
+    <form id="f-matobra" class="card form">
+      <label for="mo-nom" style="margin-top:0">Nombre</label><input type="text" id="mo-nom" required maxlength="120" placeholder="Ej.: Baño completo en Terrassa">
+      <label for="mo-mun">Municipio</label><input type="text" id="mo-mun" placeholder="Ej.: Terrassa">
+      <label for="mo-tra">Tipo de trabajo</label><select id="mo-tra"><option value="">—</option>${TRABAJOS.map((t) => `<option>${t}</option>`).join('')}</select>
+      <label for="mo-fec">Cuándo</label><input type="text" id="mo-fec" placeholder="Ej.: primavera 2024">
+      <label for="mo-not">Qué hicisteis (para que el agente lo cuente bien)</label><textarea id="mo-not" placeholder="Ej.: quitamos la bañera y pusimos plato de ducha de obra, alicatado gris hasta el techo, mueble suspendido de roble. 2 semanas."></textarea>
+      <button class="btn terra full" type="submit">Crear y subir fotos</button></form>`;
+}
+
+function vistaMaterialObra(id) {
+  if (S.mat.obras === null) { S.mat.obras = undefined; cargarMaterial(); }
+  const o = (S.mat.obras || []).find((x) => x.id === id);
+  if (!o) return S.mat.obras ? '<div class="vacio">Esta obra ya no existe.</div>' : '<p class="muted">Cargando…</p>';
+  const it = S.mat.items[id] || [];
+  const celda = (x) => {
+    const u = urlFoto['material:' + miniatura(x)];
+    const est = x.estado === 'subiendo' ? '⏳' : x.estado === 'procesando' ? '⚙️' : x.estado === 'error' ? '⚠️' : '';
+    const mal = x.ia && x.ia.apta === false ? '<span class="chip-mat no" title="No publicable">🚫</span>' : '';
+    return `<a class="iaf" href="#material/${id}/${x.id}">${u ? `<img src="${u}" alt="" loading="lazy">` : `<span class="iaf-v">${x.tipo === 'video' ? '🎬' : '🖼️'}</span>`}${x.tipo === 'video' ? '<span class="chip-mat">▶︎</span>' : ''}${est ? `<span class="chip-mat est">${est}</span>` : ''}${mal}</a>`;
+  };
+  const grupo = (et, nom) => { const g = it.filter((x) => (x.etapa || '') === et); return g.length ? `<h3>${nom} (${g.length})</h3><div class="iafs">${g.map(celda).join('')}</div>` : ''; };
+  const boton = (et, ico, nom) => `<label class="btn line subir-et" for="mf-${et || 'mix'}">${ico} ${nom}</label><input type="file" id="mf-${et || 'mix'}" data-subir="${et}" data-obra="${id}" accept="image/*,video/*" multiple hidden>`;
+  return `<p><a href="#material">← Fotos y vídeos</a></p><h2>${esc(o.nombre)}</h2>
+    <p class="muted" style="margin-top:-6px">${esc([o.municipio, o.trabajo, o.fecha].filter(Boolean).join(' · '))}</p>
+    ${o.notas ? `<div class="comentario">${esc(o.notas)}</div>` : ''}
+    ${bloqueSubida()}
+    <div class="card"><p style="margin-top:0"><b>Subir fotos y vídeos</b><br><span class="muted" style="font-size:14px">Elige de la galería todas las que quieras de golpe.</span></p>
+      <div class="acciones">${boton('antes', '📷', 'Antes')}${boton('durante', '🔨', 'Durante')}${boton('despues', '✨', 'Después')}</div>
+      ${boton('', '📁', 'Mezcladas (la IA las ordena)')}</div>
+    ${grupo('antes', 'Antes')}${grupo('durante', 'Durante')}${grupo('despues', 'Después')}${grupo('', 'Sin ordenar todavía')}
+    ${it.length ? '' : '<div class="vacio">Aún no hay nada. Sube las fotos con los botones de arriba.</div>'}`;
+}
+
+function vistaMaterialItem(obraId, id) {
+  if (S.mat.obras === null) { S.mat.obras = undefined; cargarMaterial(); }
+  const x = (S.mat.items[obraId] || []).find((y) => y.id === id);
+  if (!x) return S.mat.obras ? '<div class="vacio">Ya no existe.</div>' : '<p class="muted">Cargando…</p>';
+  const grande = x.ruta;
+  const u = grande && urlFoto['material:' + grande];
+  if (grande && !u && !S.mat['f' + grande]) { S.mat['f' + grande] = 1; firmar('material', [grande]).then(() => pintar()); }
+  const ia = x.ia || {};
+  const media = !u ? `<div class="vacio">${x.estado === 'procesando' ? '⚙️ Comprimiendo el vídeo… tarda unos minutos.' : x.estado === 'subiendo' ? '⏳ Subiéndose…' : x.estado === 'error' ? '⚠️ No se ha podido procesar.' : 'Cargando…'}</div>`
+    : x.tipo === 'video' ? `<video class="mat-grande" src="${u}" controls playsinline preload="metadata"></video>` : `<img class="mat-grande" src="${u}" alt="${esc(ia.descripcion || '')}">`;
+  return `<p><a href="#material/${obraId}">← Volver a la obra</a></p>
+    ${media}
+    <div class="card">
+      ${ia.descripcion ? `<p style="margin-top:0">${esc(ia.descripcion)}</p>` : ia.error ? `<p class="muted" style="margin-top:0">La IA no ha podido describirla: ${esc(ia.error)}</p>` : '<p class="muted" style="margin-top:0">La IA la está describiendo…</p>'}
+      ${ia.apta === false ? `<div class="banner"><p>🚫 No se usará en redes${ia.personas ? ': sale alguna persona' : ''}${ia.datos_personales ? (ia.personas ? ' y' : ':') + ' hay datos personales' : ''}.</p></div>` : ''}
+      ${ia.nota ? `<p class="muted" style="font-size:14px">${esc(ia.nota)}</p>` : ''}
+      <p class="muted" style="margin-bottom:6px">Es una foto de…</p>
+      <div class="seg" role="group">${Object.entries(ETAPAS).map(([k, v]) => `<button data-matetapa="${k}" data-id="${x.id}" aria-pressed="${x.etapa === k}">${v}</button>`).join('')}</div>
+      ${x.usado_en?.length ? `<p class="muted" style="font-size:14px">Ya usada en ${x.usado_en.length} publicación${x.usado_en.length === 1 ? '' : 'es'}.</p>` : ''}
+      ${S.mat.borrar === x.id ? `<button class="btn full" style="background:#B4462A;color:#fff;margin-top:12px" data-matborrar="${x.id}" data-ok="1">Sí, borrar para siempre</button>`
+        : `<button class="btn line full" style="margin-top:12px" data-matborrar="${x.id}">🗑️ Borrar</button>`}
+    </div>`;
+}
+
+async function comprimirMax(file, max, q) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { blob: await new Promise((res) => c.toBlob(res, 'image/jpeg', q)), ancho: c.width, alto: c.height };
+}
+
+async function subirConReintentos(path, blob, tipo) {
+  let ultimo;
+  for (let i = 0; i < 4; i++) {
+    const { error } = await sb.storage.from('material').upload(path, blob, { contentType: tipo, upsert: true });
+    if (!error) return;
+    ultimo = error;
+    if (/quota|exceed|space|limit/i.test(error.message || '')) throw new Error('No queda espacio');
+    await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+  }
+  throw ultimo;
+}
+
+async function subirUno(f, obraId, etapa) {
+  const video = (f.type || '').startsWith('video/') || /\.(mov|mp4|m4v|3gp|webm)$/i.test(f.name || '');
+  const fila = { obra_id: obraId, tipo: video ? 'video' : 'foto', etapa: etapa || null, estado: 'subiendo', nombre_original: (f.name || '').slice(0, 120) };
+  if (video) fila.partes = Math.max(1, Math.ceil(f.size / PARTE));
+  const { data, error } = await sb.from('material').insert(fila).select('id').single();
+  if (error) throw error;
+  const id = data.id;
+  try {
+    if (video) {
+      for (let i = 0; i < fila.partes; i++) await subirConReintentos(`partes/${id}/${String(i).padStart(3, '0')}`, f.slice(i * PARTE, (i + 1) * PARTE), 'application/octet-stream');
+      await sb.from('material').update({ estado: 'procesando', bytes: f.size }).eq('id', id);
+    } else {
+      const g = await comprimirMax(f, 2400, 0.86);
+      const t = await comprimirMax(f, 420, 0.8);
+      const ruta = `${obraId}/${id}.jpg`;
+      await subirConReintentos(ruta, g.blob, 'image/jpeg');
+      await subirConReintentos(`${obraId}/${id}_t.jpg`, t.blob, 'image/jpeg');
+      await sb.from('material').update({ ruta, estado: 'listo', bytes: g.blob.size, ancho: g.ancho, alto: g.alto }).eq('id', id);
+    }
+  } catch (e) {
+    await sb.from('material').update({ estado: 'error', ia: { error: String(e.message || e).slice(0, 200) } }).eq('id', id);
+    throw e;
+  }
+}
+
+function pintarSubida() {
+  const el = document.getElementById('subida');
+  if (el) el.outerHTML = bloqueSubida(); else if (ruta().startsWith('material')) pintar();
+}
+
+async function encolarSubida(files, obraId, etapa) {
+  const U = S.subida;
+  if (!U.activo) { U.hecho = 0; U.total = 0; U.fallos = 0; U.aviso = ''; }
+  for (const f of files) U.cola.push({ f, obraId, etapa });
+  U.total += files.length;
+  pintarSubida();
+  if (U.activo) return;
+  U.activo = true;
+  try { await navigator.wakeLock?.request('screen'); } catch (_) { /* res */ }
+  while (U.cola.length) {
+    const { f, obraId: o, etapa: et } = U.cola.shift();
+    try { await subirUno(f, o, et); } catch (e) {
+      U.fallos++;
+      if (/espacio/i.test(e.message || '')) { U.aviso = 'Se ha llenado el espacio. Avisa a David para ampliarlo.'; U.hecho += 1 + U.cola.length; U.fallos += U.cola.length; U.cola = []; break; }
+    }
+    U.hecho++;
+    pintarSubida();
+  }
+  U.activo = false;
+  if (!U.aviso) U.aviso = U.fallos ? 'Algunas no se han podido subir: vuelve a intentarlo con esas.' : 'Listo. La IA las está describiendo; los vídeos tardan unos minutos en comprimirse.';
+  toast(U.fallos ? `Subidas con ${U.fallos} error${U.fallos === 1 ? '' : 'es'}` : 'Todo subido 👍');
+  S.mat.obras = null;
+  if (ruta().startsWith('material')) pintar(); else cargarMaterial();
+}
+
+async function guardarMatObra() {
+  const v = (i) => document.getElementById(i).value.trim();
+  const fila = { nombre: v('mo-nom'), municipio: v('mo-mun') || null, trabajo: v('mo-tra') || null, fecha: v('mo-fec') || null, notas: v('mo-not') || null };
+  const { data, error } = await sb.from('material_obras').insert(fila).select('*').single();
+  if (error) return toast('Error: ' + error.message);
+  (S.mat.obras ||= []).unshift(data);
+  location.hash = '#material/' + data.id;
+}
+
+async function matEtapa(id, etapa) {
+  const { error } = await sb.from('material').update({ etapa }).eq('id', id);
+  if (error) return toast('Error: ' + error.message);
+  for (const k in S.mat.items) S.mat.items[k].forEach((x) => { if (x.id === id) x.etapa = etapa; });
+  pintar();
+}
+
+async function matBorrar(id, ok) {
+  if (!ok) { S.mat.borrar = id; return pintar(); }
+  let x; for (const k in S.mat.items) x = x || S.mat.items[k].find((y) => y.id === id);
+  if (!x) return;
+  const paths = [x.ruta, x.poster, x.ruta && x.tipo === 'foto' ? x.ruta.replace(/\.jpg$/, '_t.jpg') : null].filter(Boolean);
+  if (x.partes) for (let i = 0; i < x.partes; i++) paths.push(`partes/${x.id}/${String(i).padStart(3, '0')}`);
+  if (paths.length) await sb.storage.from('material').remove(paths);
+  const { error } = await sb.from('material').delete().eq('id', id);
+  if (error) return toast('Error: ' + error.message);
+  S.mat.items[x.obra_id] = (S.mat.items[x.obra_id] || []).filter((y) => y.id !== id);
+  S.mat.borrar = null;
+  toast('Borrada');
+  location.hash = '#material/' + x.obra_id;
 }
 
 // ---------------------------------------------------------------- Contactar col·laboradors per WhatsApp (missatge en català + web amb imatge per reenviar)
@@ -1460,7 +1683,7 @@ function ruta() { return (location.hash || '#inicio').slice(1); }
 
 function pintar() {
   const r = ruta();
-  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : (r.startsWith('ta/') || r === 'tareas') ? 'inicio' : (r.startsWith('ob/') || r.startsWith('pr/ia')) ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r;
+  const area = r.startsWith('p/') ? null : (r.startsWith('ct/') || r.startsWith('op/')) ? 'clientes' : (r.startsWith('ta/') || r === 'tareas') ? 'inicio' : (r.startsWith('ob/') || r.startsWith('pr/ia')) ? 'operaciones' : (r.startsWith('pr/') || r.startsWith('gasto/')) ? 'administracion' : r.startsWith('material') ? 'marketing' : r;
   let cuerpo;
   if (r.startsWith('p/')) cuerpo = vistaPropuesta(r.slice(2));
   else if (r === 'ct/nuevo') cuerpo = vistaNuevoCt();
@@ -1482,6 +1705,10 @@ function pintar() {
   else if (r.startsWith('ct/')) cuerpo = vistaContacto(Number(r.slice(3)));
   else if (r === 'clientes') cuerpo = vistaClientes();
   else if (r === 'marketing') cuerpo = vistaMarketing();
+  else if (r === 'material') cuerpo = vistaMaterial();
+  else if (r === 'material/nueva') cuerpo = vistaMaterialNueva();
+  else if (/^material\/\d+\/\d+$/.test(r)) cuerpo = vistaMaterialItem(Number(r.split('/')[1]), Number(r.split('/')[2]));
+  else if (r.startsWith('material/')) cuerpo = vistaMaterialObra(Number(r.split('/')[1]));
   else if (r === 'ajustes') cuerpo = vistaAjustes();
   else cuerpo = vistaInicio();
   const n = (a) => { const k = pendientes(a).length + (a === 'clientes' ? S.ops.filter((o) => o.estado === 'nuevo').length : 0); return k ? `<span class="n">${k}</span>` : ''; };
@@ -1636,6 +1863,8 @@ $root.addEventListener('click', (e) => {
   if (b.id === 'b-addpa') { const d = document.createElement('div'); d.className = 'partida'; d.innerHTML = `<input type="text" class="pa-c" placeholder="Concepto" aria-label="Concepto"><div class="tres"><input type="number" class="pa-q" value="1" step="0.01" aria-label="Cantidad"><input type="text" class="pa-u" value="ud" aria-label="Unidad"><input type="number" class="pa-p" value="0" step="0.01" aria-label="Precio unidad sin IVA"></div><button type="button" class="mini" data-delpa aria-label="Quitar partida">✕</button>`; document.getElementById('partidas').appendChild(d); d.querySelector('input').focus(); return; }
   if (b.id === 'b-plan') { const f = document.getElementById('f-pres'); const plan = planPagos(totalDe(leerPres(f))); document.getElementById('pagos').innerHTML = plan.map((x, i) => `<div class="dos pago" data-i="${i}"><input type="text" class="pg-c" value="${esc(x.concepto)}" aria-label="Cuándo"><input type="number" class="pg-p" value="${x.pct}" min="0" max="100" aria-label="Porcentaje"></div>`).join(''); return totalesPres(); }
   if (b.dataset.enviarpr) return enviarPres(Number(b.dataset.enviarpr));
+  if (b.dataset.matetapa) return matEtapa(Number(b.dataset.id), b.dataset.matetapa);
+  if (b.dataset.matborrar) return matBorrar(Number(b.dataset.matborrar), !!b.dataset.ok);
   if (b.dataset.wacol) return enviarWaCol(Number(b.dataset.wacol), b.dataset.tel, !!b.dataset.rec, !!b.dataset.otra);
   if (b.dataset.wares) return respuestaCol(Number(b.dataset.ct), b.dataset.wares);
   if (b.dataset.cmsg) return enviarContacto(Number(b.dataset.op), b.dataset.cmsg);
@@ -1652,6 +1881,7 @@ $root.addEventListener('click', (e) => {
 });
 $root.addEventListener('submit', (e) => {
   if (e.target.id === 'f-encargo') { e.preventDefault(); encargar(e.target); }
+  if (e.target.id === 'f-matobra') { e.preventDefault(); guardarMatObra(); }
   if (e.target.id === 'f-ev') { e.preventDefault(); guardarEvento(e.target); }
   if (e.target.id === 'f-ct') { e.preventDefault(); guardarCt(e.target); }
   if (e.target.id === 'f-opev') { e.preventDefault(); guardarOpEv(e.target); }
@@ -1674,6 +1904,7 @@ $root.addEventListener('input', (e) => {
   if (e.target.id === 'q') { S.cf.q = e.target.value; const l = document.getElementById('lista-ct'); if (l) l.innerHTML = listaCtHTML(); }
 });
 $root.addEventListener('change', (e) => {
+  if (e.target.dataset && 'subir' in e.target.dataset && e.target.files?.length) { encolarSubida([...e.target.files], Number(e.target.dataset.obra), e.target.dataset.subir); e.target.value = ''; return; }
   if (e.target.id === 'f-tipo') { S.cf.tipo = e.target.value; pintar(); }
   if (e.target.id === 'f-muni') { S.cf.muni = e.target.value; pintar(); }
   if (e.target.id === 'ev-est') document.getElementById('ev-cond').hidden = e.target.value !== 'colaboracion';

@@ -122,6 +122,7 @@ jobs:
           set -euo pipefail
           TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          export TOKEN
           curl -sS --fail-with-body "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/aprobadas?tipo=post,carrusel,reel&listar=1" \
             -H "Authorization: Bearer $TOKEN" > xarxes.json
           git config user.name "Mans a l'Obra (app)"
@@ -148,6 +149,38 @@ jobs:
               subprocess.run(["git", "add", str(f)], check=True)
               subprocess.run(["git", "commit", "-m", "Xarxes: estat de les propostes"], check=True)
               subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+          # Catàleg de «Fotos y vídeos de obras» (només text: les fotos es baixen quan l'agent les fa servir)
+          import os, urllib.request
+          try:
+              req = urllib.request.Request("https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/material", data=b'{"accion":"catalogo"}', method="POST",
+                    headers={"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"})
+              cat = json.loads(urllib.request.urlopen(req, timeout=60).read())
+              ET = {"antes": "ANTES", "durante": "DURANTE", "despues": "DESPUÉS", None: "¿etapa?"}
+              C = ["# Material de obras (fotos y vídeos que sube el equipo desde la app)", "",
+                   "Lo escribe el executor; no editar a mano. Cómo usarlo: social/INSTRUCCIONES.md, sección «Material de obras».", ""]
+              for o in cat["obras"]:
+                  ms = [m for m in cat["material"] if m["obra_id"] == o["id"]]
+                  if not ms: continue
+                  C.append(f"## Obra {o['id']} · {o['nombre']}" + "".join(f" · {x}" for x in (o.get("municipio"), o.get("trabajo"), o.get("fecha")) if x))
+                  if o.get("notas"): C.append(f"Notas del equipo: {o['notas']}")
+                  C.append("")
+                  for m in ms:
+                      ia = m.get("ia") or {}
+                      apta = "PUBLICABLE" if ia.get("apta") else ("NO PUBLICABLE (" + ", ".join(x for x, v in (("personas", ia.get("personas")), ("datos personales", ia.get("datos_personales"))) if v) + ")" if ia else "sin revisar")
+                      extra = f" · {m['duracion']} s" if m["tipo"] == "video" and m.get("duracion") else ""
+                      us = f" · YA USADA en {', '.join(m['usado_en'])}" if m.get("usado_en") else ""
+                      C.append(f"- `material:{m['id']}` · {m['tipo']}{extra} · {ET.get(m.get('etapa'), m.get('etapa'))} · {ia.get('estancia', '')} · {apta} · calidad {ia.get('calidad', '?')}{us}")
+                      if ia.get("descripcion"): C.append(f"  - {ia['descripcion']}" + (f" ({ia['nota']})" if ia.get("nota") else ""))
+                  C.append("")
+              fc = pathlib.Path("social/material/CATALOGO.md"); fc.parent.mkdir(parents=True, exist_ok=True)
+              nc = "\n".join(C) + "\n"
+              if not fc.exists() or fc.read_text(encoding="utf-8") != nc:
+                  fc.write_text(nc, encoding="utf-8")
+                  subprocess.run(["git", "add", str(fc)], check=True)
+                  subprocess.run(["git", "commit", "-m", "Xarxes: catàleg de fotos i vídeos d'obres"], check=True)
+                  subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+          except Exception as e:
+              print("Catàleg de material:", e)
           # Branques ja tancades (publicades o descartades): fora
           for p in ps:
               if p["estado"] in ("publicada", "rechazada") and (p.get("clave") or "").startswith("social/"):

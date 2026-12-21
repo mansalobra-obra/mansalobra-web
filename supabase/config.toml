@@ -31,3 +31,6 @@ verify_jwt = false
 
 [functions.cliente-ia]
 verify_jwt = false
+
+[functions.material]
+verify_jwt = false

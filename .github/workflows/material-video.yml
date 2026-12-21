@@ -1,0 +1,75 @@
+# Vídeo d'obra pujat des de l'app a trossos: aquí s'ajunta, es comprimeix (màx. 1920 px, H.264) i se'n treu el pòster.
+# El llança la funció «material» de Supabase. Els trossos s'esborren en acabar, per no omplir l'espai.
+name: Material · comprimir vídeo
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'id del vídeo (taula material)'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: material-video-${{ inputs.id }}
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Eines
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Comprimir
+        env:
+          ID: ${{ inputs.id }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          export TOKEN
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+          API = "https://oiarpwugrfaytlpmucvm.supabase.co/functions/v1/material"
+          ID = int(os.environ["ID"])
+          def llamar(body):
+              req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST",
+                    headers={"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"})
+              return json.loads(urllib.request.urlopen(req, timeout=120).read())
+          def run(*a):
+              r = subprocess.run(a, capture_output=True, text=True)
+              if r.returncode: raise RuntimeError((r.stdout + r.stderr)[-500:])
+              return r.stdout
+          try:
+              d = llamar({"accion": "video", "id": ID})
+              if d.get("error"): raise RuntimeError(d["error"])
+              with open("original", "wb") as out:
+                  for u in d["partes"]:
+                      with urllib.request.urlopen(u, timeout=600) as r:
+                          while True:
+                              c = r.read(1 << 20)
+                              if not c: break
+                              out.write(c)
+              # Gira segons el mòbil (ffmpeg ja ho fa), màxim 1920 px pel costat llarg, sense pujar de mida
+              run("ffmpeg", "-y", "-loglevel", "error", "-i", "original",
+                  "-vf", "scale='if(gt(iw,ih),min(1920,iw),-2)':'if(gt(iw,ih),-2,min(1920,ih))',format=yuv420p",
+                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "8M", "-bufsize", "16M",
+                  "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "video.mp4")
+              info = json.loads(run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", "video.mp4"))
+              dur = float(info["format"]["duration"]); w = info["streams"][0]["width"]; h = info["streams"][0]["height"]
+              run("ffmpeg", "-y", "-loglevel", "error", "-ss", str(min(1.0, dur / 3)), "-i", "video.mp4", "-frames:v", "1", "-vf", "scale='min(1600,iw)':-2", "-q:v", "3", "poster.jpg")
+              for f, url, mime in [("video.mp4", d["subir_video"], "video/mp4"), ("poster.jpg", d["subir_poster"], "image/jpeg")]:
+                  req = urllib.request.Request(url, data=open(f, "rb").read(), method="PUT", headers={"Content-Type": mime, "x-upsert": "true"})
+                  urllib.request.urlopen(req, timeout=600).read()
+              print(llamar({"accion": "video_hecho", "id": ID, "ruta": d["ruta"], "poster": d["poster"], "duracion": round(dur, 1),
+                            "ancho": w, "alto": h, "bytes": os.path.getsize("video.mp4")}))
+          except Exception as e:
+              print("ERROR", e)
+              try: llamar({"accion": "video_error", "id": ID, "error": str(e)[:300]})
+              except Exception as e2: print("No s'ha pogut avisar:", e2)
+              raise SystemExit(1)
+          PY

@@ -21,7 +21,7 @@ Cuando el equipo pide **Cambios** o hace un **encargo** desde la app, el sistema
 
 ## Cada día
 
-1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 150 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md` y `social/reels/registro.md`.
+1. **Refresca el estado**: `git push -f origin origin/main:refs/heads/ejecutar` (lanza el executor), espera 150 segundos, `git fetch origin && git checkout -B main origin/main`. Lee `social/ESTADO.md`, `social/reels/registro.md` y `social/material/CATALOGO.md`.
 2. **Pendientes atascados**: si hay «CAMBIOS PEDIDOS» o un encargo en «ERROR», resuélvelo primero (ver arriba) y termina.
 3. **Uno al día**: si hoy ya hay un Reel propuesto, programado o publicado (mira `social/reels/registro.md` y `social/ESTADO.md`), no hagas otro.
 4. **Aprende**: lo que digan David o Llorenç en los comentarios **manda** sobre este documento, salvo las reglas de abajo.
@@ -31,12 +31,27 @@ Cuando el equipo pide **Cambios** o hace un **encargo** desde la app, el sistema
 8. **Revisa el vídeo**: espera a que termine el workflow (`gh run watch` o `gh run list --branch <rama>`; tarda ~5 min), haz `git pull` de la rama y mira `portada.jpg` y 4 fotogramas (`ffmpeg -ss <s> -i reel.mp4 -frames:v 1 f.jpg`). Si algo se ve mal (texto cortado, foto que no toca), corrígelo y vuelve a subir.
 9. Termina con 2 líneas: qué Reel has propuesto y que sale solo a las 19:00 si nadie dice nada.
 
+## Material de obras (fotos y vídeos que sube el equipo desde la app)
+
+Desde el 21/12/2026 David y Llorenç suben desde la app («Fotos y vídeos de obras») las fotos y vídeos de sus obras, de ahora y de antes. Las fotos están guardadas en privado; **tú no las ves**, pero la IA describe cada una y el executor deja el catálogo (solo texto) en `social/material/CATALOGO.md`:
+- Una sección por obra: nombre, municipio, tipo de trabajo, cuándo y las **notas del equipo** (lo que se hizo). Cuenta solo lo que digan esas notas y las descripciones; no inventes medidas, precios ni plazos.
+- Una línea por foto o vídeo: `material:ID` · tipo · ANTES / DURANTE / DESPUÉS · estancia · PUBLICABLE o NO PUBLICABLE · calidad 1-5 · si YA se usó, y debajo la descripción.
+
+Cómo usarlas:
+- **Tienen prioridad** sobre `social/fotos/` para los Reels de antes y después y para ilustrar los educativos: es material nuevo y real.
+- Solo `PUBLICABLE`, y mejor calidad 4-5. Nunca las NO PUBLICABLES (salen personas o datos personales).
+- En `reel.json` o `post.json` pon `"material:ID"` donde iría la ruta de la foto (p. ej. `"fotos": ["material:12", "material:15"]`, `"antes": "material:12"`). Al subir la rama, GitHub baja esas fotos, las mete en la rama y monta el vídeo (o las imágenes del post: en un post con material **no generes tú las imágenes**, sube solo el `post.json`).
+- De un vídeo se usa, de momento, su fotograma (los clips en movimiento llegarán más adelante).
+- Antes/después: pares de la **misma obra** y la misma estancia (que la descripción lo confirme). Prefiere fotos no usadas.
+- Después de montar, mira la portada y los fotogramas como siempre: es la primera vez que ves las fotos. Si alguna no encaja (no es lo que decía la descripción, sale alguien, se ve mal), cámbiala por otra y vuelve a subir.
+- Apunta en `social/reels/registro.md` qué `material:ID` usaste.
+
 ## Reels
 
 ### La rueda (alterna, nunca dos días seguidos del mismo tipo)
 
 1. **Educativo**: resuelve una duda concreta de quien quiere reformar (temas en `social/reels/temas.md`). Gancho con la duda, 2–4 escenas que la explican (lista de pasos, dato con un precio de la calculadora, fotos de obras nuestras que lo ilustren) y cierre.
-2. **Antes y después**: fotos reales de `social/fotos/<obra>/`. Una obra puede dar varios Reels (una estancia cada uno, o el proceso paso a paso). Cuenta solo lo que dice `info.md`; el municipio, solo si está en `info.md`.
+2. **Antes y después**: fotos reales del material de obras (`social/material/CATALOGO.md`, ver arriba) o de `social/fotos/<obra>/`. Una obra puede dar varios Reels (una estancia cada uno, o el proceso paso a paso). Cuenta solo lo que dice `info.md`; el municipio, solo si está en `info.md`.
 3. **Variado**: zonas donde trabajamos con el mapa (`mapa`), cómo trabajamos (visita gratis, presupuesto por partidas, obra limpia, fechas por escrito), un precio orientativo (`dato`), mito o verdad, checklist antes de empezar una obra, trabajos pequeños…
 
 ### Formato de `reel.json`
@@ -68,7 +83,7 @@ Cuando el equipo pide **Cambios** o hace un **encargo** desde la app, el sistema
 - Voces: castellano **de España** y catalán, voz de mujer (ya está configurada). Nunca voces latinas: David, 14/12/2026: «No quiero voz latina».
 - Pueblos del mapa (claves): sabadell, sant-cugat-del-valles, terrassa, rubi, sant-quirze-del-valles, castellar-del-valles, barbera-del-valles, badia-del-valles, polinya, santa-perpetua-de-mogoda, la-garriga.
 - `auto_publicar`: hoy a las 19:00 hora de Madrid con su desfase (+01:00 en invierno, +02:00 en verano; calcúlalo con `zoneinfo`). Si ya son más de las 18:30, ponlo para mañana a las 19:00 y no hagas otro mañana.
-- Solo fotos reales de `social/fotos/`. Si un tema educativo no tiene fotos que lo ilustren, usa escenas sin foto (`lista`, `dato`) y fotos de obras nuestras parecidas, sin decir que son de lo que no son.
+- Solo fotos reales: del material de obras (`material:ID`) o de `social/fotos/`. Si un tema educativo no tiene fotos que lo ilustren, usa escenas sin foto (`lista`, `dato`) y fotos de obras nuestras parecidas, sin decir que son de lo que no son.
 - Si quieres ver cómo queda antes de subir: `FOTOGRAMES=1,5,10 python3 social/reel/reel.py <carpeta>` (necesita `pip install sherpa-onnx==1.12.40 soundfile scipy playwright pillow` y baja las voces, ~400 MB). No es obligatorio: el vídeo de verdad lo monta GitHub.
 
 ## Carruseles (solo si el equipo los pide)
