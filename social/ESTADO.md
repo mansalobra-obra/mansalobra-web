@@ -1,6 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
-- 2026-12-24 · PENDIENTE de aprobar · «Reel: un baño en Sabadell, paso a paso» · rama social/2026-12-24-reel-bano-sabadell
+- 2026-12-24 · PUBLICADA · «Reel: un baño en Sabadell, paso a paso» · rama social/2026-12-24-reel-bano-sabadell
 - 2026-12-23 · PUBLICADA · «Reel: pladur, què és i per a què serveix?» · rama social/2026-12-23-reel-pladur
 - 2026-12-22 · PUBLICADA · «Reel: ¿cuánto cuesta pintar un piso de 80 m²?» · rama social/2026-12-22-reel-pintar-piso
 - 2026-12-21 · PUBLICADA · «Reel: cuina low cost a Castellar del Vallès» · rama social/2026-12-21-reel-cuina-castellar
