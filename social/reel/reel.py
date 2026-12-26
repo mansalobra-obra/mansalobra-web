@@ -15,8 +15,8 @@ sys.path.insert(0, str(AQUI))
 import voz  # noqa: E402
 
 FPS, W, H = 30, 1080, 1920
-TIPOS = {"gancho", "fotos", "lista", "antesdespues", "dato", "mapa", "cierre"}
-MINIMS = {"gancho": 2.6, "fotos": 2.4, "lista": 3.0, "antesdespues": 5.4, "dato": 3.0, "mapa": 5.0, "cierre": 3.6}
+TIPOS = {"gancho", "fotos", "lista", "antesdespues", "dato", "mapa", "cierre", "plano"}
+MINIMS = {"gancho": 2.6, "fotos": 2.4, "lista": 3.0, "antesdespues": 5.4, "dato": 3.0, "mapa": 5.0, "cierre": 3.6, "plano": 7.0}
 
 # Pobles on treballem (lat, lon) i com s'escriuen
 POBLES = {
@@ -59,7 +59,11 @@ def foto(ruta):
         im.thumbnail((1500, 1500))
         b = io.BytesIO(); im.save(b, "JPEG", quality=86)
         _fotos[ruta] = (b64(b.getvalue(), "image/jpeg"), im.width / im.height > 0.8)
+        _dims[ruta] = (im.width, im.height)
     return _fotos[ruta]
+
+
+_dims = {}
 
 
 def t(s):
@@ -105,6 +109,14 @@ def munta(carpeta):
         veus = e.get("voz") or []
         if isinstance(veus, str):
             veus = [veus]
+        if e["tipo"] == "plano":
+            # Una frase per pas (+ entrada i final opcionals): així cada marca surt quan se'n parla
+            pasos = e.get("pasos") or []
+            if not pasos or not e.get("antes") or not e.get("despues"):
+                raise SystemExit(f"L'escena {i + 1} (plano) necessita «antes», «despues» i «pasos»")
+            fin = (e.get("final") or {}).get("voz")
+            veus = ([e["voz"]] if isinstance(e.get("voz"), str) else []) + [p["voz"] for p in pasos] + ([fin] if fin else [])
+            e = {**e, "intro": 1 if isinstance(e.get("voz"), str) else 0, "npasos": len(pasos), "hayfinal": 1 if fin else 0}
         subs = e.get("subtitulo") or veus
         if isinstance(subs, str):
             subs = [subs]
@@ -131,6 +143,9 @@ def munta(carpeta):
     for e in escenes:
         if e["tipo"] == "antesdespues":
             w = so_whoosh(int(.3 * SR), .08); s = int((e["a"] + min(1.6, (e["b"] - e["a"]) * .32)) * SR); so[s:s + len(w)] += w[: len(so) - s]
+    for e in escenes:
+        if e["tipo"] == "plano" and e.get("hayfinal") and e["veus"]:
+            w = so_whoosh(int(.35 * SR), .09); s = int(max(0, e["veus"][-1][0] - .35) * SR); so[s:s + len(w)] += w[: len(so) - s]
     so = so / max(1e-6, np.abs(so).max()) * 0.92
 
     # 3) Pàgina animada
@@ -225,18 +240,76 @@ def html_reel(R, idioma, escenes, linies, total):
                          f'<div class="dl">{t(e.get("texto"))}</div><div class="dnota">{t(e.get("nota"))}</div></div>')
         elif k == "mapa":
             capes.append(f'<div class="sc tinta" id="s{i}"><div class="mt">{words(e.get("titulo"))}</div><svg class="map" viewBox="0 0 1080 1000">{mapa_svg(e, ca)}</svg></div>')
+        elif k == "plano":
+            capes.append(plano_html(e, i, ca))
         elif k == "cierre":
             l1 = e.get("linea1") or "Visita gratis"
             l2 = e.get("linea2") or ("Ho fem tot nosaltres" if ca else "Lo hacemos todo nosotros")
             capes.append(f'<div class="sc tinta" id="s{i}"><div class="endlogo">{LOGO}</div><div class="endname">Mans a l’Obra</div>'
                          f'<div class="e1">{t(l1)}</div><div class="e2">{t(l2)}</div><div class="e3">mansalobra.com</div><div class="e4">WhatsApp 747 015 239</div></div>')
-    data = json.dumps({"S": [{k: v for k, v in e.items() if k in ("tipo", "a", "b", "veus", "fotos", "pueblos", "numero", "decimales")} for e in escenes],
+    data = json.dumps({"S": [{k: v for k, v in e.items() if k in ("tipo", "a", "b", "veus", "fotos", "pueblos", "numero", "decimales", "intro", "npasos", "hayfinal")} for e in escenes],
                        "L": linies, "T": total}, ensure_ascii=False)
     css = (AQUI / "reel.css").read_text(encoding="utf-8")
     js = (AQUI / "reel.js").read_text(encoding="utf-8")
     fonts = font('B', 800, 'BricolageGrotesque-800.woff2') + font('D', 400, 'DMSans-400.woff2') + font('D', 700, 'DMSans-700.woff2')
     return (f'<!doctype html><html><head><meta charset="utf-8"><style>{fonts}{css}</style></head><body>'
             f'{"".join(capes)}<div class="cap" id="cap"></div><div id="bar"></div><script>const D={data};{js}</script></body></html>')
+
+
+# ---------------------------------------------------------------- «plano»: el pla de la reforma dibuixat sobre la foto d'abans
+COLORS = {"rojo": "#FF4D4D", "blanco": "#F6F1E9", "azul": "#4C8DF6", "verde": "#3DCB6E", "naranja": "#F2A33A", "amarillo": "#E0A93B"}
+RODA = ["blanco", "azul", "verde", "naranja", "amarillo"]
+
+
+def a_frame(ruta, x, y):
+    """Posició en % de la foto -> píxels del vídeo (la foto omple 1080x1920 retallada pel centre)."""
+    foto(ruta); w, h = _dims[ruta]
+    k = max(W / w, H / h)
+    return (x / 100 * w * k - (w * k - W) / 2, y / 100 * h * k - (h * k - H) / 2)
+
+
+def marca_svg(ruta, m, pas, j, color_def):
+    x0, y0 = a_frame(ruta, m.get("x", 0), m.get("y", 0))
+    x1, y1 = a_frame(ruta, m.get("x", 0) + m.get("w", 10), m.get("y", 0) + m.get("h", 10))
+    x0, x1 = max(14, min(x0, x1)), min(W - 14, max(x0, x1)); y0, y1 = max(14, min(y0, y1)), min(H - 14, max(y0, y1))
+    tipo = m.get("tipo", "caja")
+    col = COLORS.get(m.get("color") or ("rojo" if tipo == "x" else color_def), "#F6F1E9")
+    trazos = []
+    if tipo == "x":
+        pad = min(x1 - x0, y1 - y0) * .08
+        for (a, b, c, d) in ((x0 + pad, y0 + pad, x1 - pad, y1 - pad), (x1 - pad, y0 + pad, x0 + pad, y1 - pad)):
+            L = ((c - a) ** 2 + (d - b) ** 2) ** .5
+            trazos.append(f'<path class="s" data-l="{L:.0f}" d="M{a:.0f} {b:.0f}L{c:.0f} {d:.0f}" stroke-dasharray="{L:.0f}" stroke-dashoffset="{L:.0f}"/>')
+    elif tipo == "circulo":
+        cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+        L = 2 * 3.1416 * ((rx * rx + ry * ry) / 2) ** .5
+        trazos.append(f'<ellipse class="s" data-l="{L:.0f}" cx="{cx:.0f}" cy="{cy:.0f}" rx="{rx:.0f}" ry="{ry:.0f}" stroke-dasharray="{L:.0f}" stroke-dashoffset="{L:.0f}"/>')
+    else:  # caja: rectangle traçat des d'una cantonada, amb un punt que el «dibuixa»
+        L = 2 * ((x1 - x0) + (y1 - y0))
+        trazos.append(f'<path class="s" data-l="{L:.0f}" d="M{x0:.0f} {y0:.0f}H{x1:.0f}V{y1:.0f}H{x0:.0f}Z" stroke-dasharray="{L:.0f}" stroke-dashoffset="{L:.0f}"/>')
+    et = ""
+    if m.get("etiqueta"):
+        ty = y0 - 18 if y0 > 90 else y1 + 52
+        et = f'<text class="mket" x="{x0 + 6:.0f}" y="{ty:.0f}" fill="{col}">{html.escape(m["etiqueta"])}</text>'
+    return f'<g class="mk" data-p="{pas}" data-j="{j}" stroke="{col}">{"".join(trazos)}{et}</g>'
+
+
+def plano_html(e, i, ca):
+    A, Dp = e["antes"], e["despues"]
+    uA, _ = foto(A); uD, _ = foto(Dp)
+    marques = []
+    for k, p in enumerate(e["pasos"]):
+        col = p.get("color") or RODA[k % len(RODA)]
+        for j, m in enumerate(p.get("marcas") or []):
+            marques.append(marca_svg(A, m, k, j, col))
+    chips = "".join(f'<span class="pchip">{k + 1} · {html.escape(p.get("titulo", ""))}</span>' for k, p in enumerate(e["pasos"]))
+    fin = e.get("final") or {}
+    etiqueta = f'<span class="pet">{html.escape(e["etiqueta"])}</span>' if e.get("etiqueta") else ""
+    return (f'<div class="sc" id="s{i}">'
+            f'<div class="pl a"><img src="{uA}"><svg class="mks" viewBox="0 0 {W} {H}">{"".join(marques)}</svg></div>'
+            f'<div class="pl d"><img src="{uD}"></div><div class="flash"></div><div class="pshade"></div>'
+            f'<div class="ptop"><span class="pt1">{words(e.get("titulo"))}</span><span class="pt2">{words(fin.get("titulo"))}</span></div>'
+            f'{etiqueta}{chips}<span class="pchip fin">{html.escape(fin.get("etiqueta") or ("Mateix espai." if ca else "Mismo espacio."))}</span></div>')
 
 
 def words(s):

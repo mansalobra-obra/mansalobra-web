@@ -102,6 +102,41 @@ const R = {
     const gl = $('.glow', el); if (gl) gl.style.opacity = .6 + .4 * Math.sin(t * 3);
     $$('.ring', el).forEach((r, j) => { r.style.opacity = ease(io(t, e.a + .2 + j * .15, e.a + .7 + j * .15)); });
   },
+  plano(el, e, t) {
+    const v = e.veus, ini = e.intro || 0, np = e.npasos;
+    const tRev = e.hayfinal && v.length ? v[v.length - 1][0] - .3 : e.b - 1.6;
+    const pasT = k => (v[ini + k] ? v[ini + k][0] : e.a + .8 + k * 1.6);
+    const A = $('.pl.a', el), B = $('.pl.d', el);
+    A.style.transform = `scale(${1.02 + .07 * io(t, e.a, tRev)})`;
+    // marques: cada una es dibuixa quan comença el seu pas
+    $$('.mk', el).forEach(m => {
+      const st = pasT(+m.dataset.p) + +m.dataset.j * .22, ss = $$('.s', m), n = ss.length;
+      const p = io(t, st, st + .32 * n + .2);
+      ss.forEach((s, q) => { const L = +s.dataset.l, pq = ease(cl(p * n - q)); s.style.strokeDashoffset = L * (1 - pq); });
+      const et = $('.mket', m); if (et) { et.style.opacity = ease(io(t, st + .3, st + .6)); }
+      m.style.opacity = t >= st ? 1 : 0;
+    });
+    // etiqueta del pas
+    $$('.pchip:not(.fin)', el).forEach((c, k) => {
+      const st = pasT(k), en = k + 1 < np ? pasT(k + 1) : tRev;
+      const on = t >= st - .1 && t < en - .05; c.style.opacity = on ? ease(io(t, st - .1, st + .2)) : 0;
+      c.style.transform = `translate(-50%, ${on ? (1 - back(io(t, st - .1, st + .3))) * 30 : 0}px)`;
+    });
+    const et = $('.pet', el); if (et) { et.style.opacity = t < (np ? pasT(0) - .1 : tRev) ? ease(io(t, e.a + .5, e.a + .9)) : 0; }
+    // títol: el de l'inici i, al final, el del després
+    const t1 = $('.pt1', el), t2 = $('.pt2', el);
+    words(t1, t, e.a + .12, .08, 60); t1.style.opacity = 1 - io(t, tRev, tRev + .25);
+    words(t2, t, tRev + .4, .08, 60); t2.style.display = t >= tRev + .3 ? '' : 'none'; t1.style.display = t >= tRev + .25 ? 'none' : '';
+    t2.style.opacity = ease(io(t, tRev + .3, tRev + .55));
+    // el després: cortina des de l'esquerra, flaix i zoom suau
+    const p = inout(io(t, tRev, tRev + .6));
+    B.style.opacity = t >= tRev ? 1 : 0; B.style.clipPath = `inset(0 0 0 ${(1 - p) * 100}%)`;
+    B.style.transform = `scale(${1.1 - .08 * ease(io(t, tRev, e.b))})`;
+    const f = io(t, tRev + .45, tRev + .75); $('.flash', el).style.opacity = (f > 0 && f < 1) ? .5 * (1 - f) : 0;
+    pop($('.pchip.fin', el), t, tRev + .7, 30);
+    const cf = $('.pchip.fin', el); cf.style.transform = `translate(-50%, ${(1 - back(io(t, tRev + .7, tRev + 1.15))) * 30}px)`;
+    el.style.transform = shake(t, tRev + .5, 10);
+  },
   cierre(el, e, t) {
     const lg = $('.endlogo', el), p = io(t, e.a + .05, e.a + .55);
     lg.style.opacity = ease(p * 1.5); lg.style.transform = `scale(${.4 + .6 * back(p)}) rotate(${(1 - ease(p)) * -12}deg)`;
@@ -124,7 +159,7 @@ function caption(t) {
       return `<span class="${c}">${w.replace(/</g, '&lt;')}</span>`; }).join(' ') + '</span>';
   }
   const cap = $('#cap');
-  cap.style.top = e.tipo === 'dato' ? '1090px' : '1170px';
+  cap.style.top = e.tipo === 'dato' ? '1090px' : e.tipo === 'plano' ? '1330px' : '1170px';
   if (h !== lastCap) { cap.innerHTML = h; lastCap = h; }
 }
 

@@ -51,8 +51,21 @@ Cómo usarlas:
 ### La rueda (alterna, nunca dos días seguidos del mismo tipo)
 
 1. **Educativo**: resuelve una duda concreta de quien quiere reformar (temas en `social/reels/temas.md`). Gancho con la duda, 2–4 escenas que la explican (lista de pasos, dato con un precio de la calculadora, fotos de obras nuestras que lo ilustren) y cierre.
-2. **Antes y después**: fotos reales del material de obras (`social/material/CATALOGO.md`, ver arriba) o de `social/fotos/<obra>/`. Una obra puede dar varios Reels (una estancia cada uno, o el proceso paso a paso). Cuenta solo lo que dice `info.md`; el municipio, solo si está en `info.md`.
+2. **Antes y después** (mejor en formato «plano», ver abajo): fotos reales del material de obras (`social/material/CATALOGO.md`, ver arriba) o de `social/fotos/<obra>/`. Una obra puede dar varios Reels (una estancia cada uno, o el proceso paso a paso). Cuenta solo lo que dice `info.md`; el municipio, solo si está en `info.md`.
 3. **Variado**: zonas donde trabajamos con el mapa (`mapa`), cómo trabajamos (visita gratis, presupuesto por partidas, obra limpia, fechas por escrito), un precio orientativo (`dato`), mito o verdad, checklist antes de empezar una obra, trabajos pequeños…
+
+### El «plano» sobre la foto (el formato que pidió David el 26/12/2026: «quiero que hagas vídeos así»)
+
+Es el formato preferido para los Reels de **antes y después**: sobre la foto del antes se va dibujando el plan de la reforma, paso a paso, y al final aparece la foto del después con una cortina. Referencia: un Reel de una carpintería de Málaga con «La cocina de la abuela, sin tirarla» (cruces rojas en lo que se quita, recuadros de colores en lo que se cambia o se queda, «1 · FUERA BUTANO Y FORMICA», «2 · LA CAMPANA SE QUEDA»…). Nosotros, a diferencia de ese vídeo, **solo con fotos reales** (nunca imágenes hechas con IA).
+
+- Necesita un antes y un después **desde el mismo sitio**, más o menos con el mismo encuadre (si no, la cortina no engaña a nadie). Si no hay pareja así, usa `antesdespues` normal.
+- `pasos`: de 3 a 5. Cada paso = una frase de voz corta + un título corto en la etiqueta (`"1 · FUERA LO VIEJO"` lo numera solo) + sus `marcas`. Las marcas se quedan dibujadas hasta el final, así que el plano se va llenando.
+- `marcas`: `{"tipo": "x" | "caja" | "circulo", "x", "y", "w", "h"}` en **% de la foto del antes** (0-100, desde arriba a la izquierda), `"color"` opcional (`rojo`, `blanco`, `azul`, `verde`, `naranja`, `amarillo`; la `x` es roja; si no, cada paso coge un color) y `"etiqueta"` opcional (texto corto encima del recuadro, p. ej. «SE QUEDA»).
+- La foto llena la pantalla recortada por los lados (en una foto vertical 3:4 se ve más o menos del 12 % al 88 % de ancho): lo que marques fuera de ahí no se ve.
+- **Las marcas solo sobre lo que se hizo de verdad** (lo que dice `info.md` o las notas de la obra): una cruz = se quitó, un recuadro = se cambió o se quedó. Nada inventado.
+- Un paso de «lo que se queda» funciona muy bien (es el mensaje: «sin tirarla», «sin obra grande»).
+- Para acertar con las coordenadas: pinta una rejilla sobre la foto (Pillow, líneas cada 10 %), mírala y apunta los recuadros. Después, comprueba con fotogramas sin montar el vídeo entero: `FOTOGRAMES=2,5,8,11,14 python3 social/reel/reel.py social/posts/<carpeta>` deja `f_<segundo>.jpg` en la carpeta (bórralos antes de subir). Si una marca no cae encima de lo que toca, corrígela.
+- Con fotos del material de la app (`material:ID`) no las ves antes de subir: sube el `reel.json` con las marcas que deduzcas de la descripción, espera al montaje, haz `git pull` (las fotos quedan en `social/fotos/material/ID.jpg` y el `reel.json` ya apunta a ellas), mira las fotos con la rejilla, corrige las marcas y vuelve a subir.
 
 ### Formato de `reel.json`
 
@@ -69,6 +82,13 @@ Cómo usarlas:
     {"tipo": "lista", "titulo": "La *preparación*", "pasos": ["Limpiar y desengrasar", "Lijar un poco", "Imprimación de agarre"], "voz": ["Limpiar y desengrasar.", "Lijar un poco.", "Una imprimación de agarre."]},
     {"tipo": "dato", "antes_numero": "Pintar un piso de 80 m²", "numero": 1800, "sufijo": " €", "texto": "desde, *sin IVA*", "nota": "Precio orientativo. El presupuesto, después de verlo.", "voz": "Pintar un piso de ochenta metros, desde unos mil ochocientos euros, sin IVA."},
     {"tipo": "antesdespues", "antes": "…antes-1.jpg", "despues": "…despues-1.jpg", "titulo": "Así *quedó*", "voz": "Así quedó este salón en Sabadell."},
+    {"tipo": "plano", "antes": "…antes-1.jpg", "despues": "…despues-1b.jpg", "titulo": "Esta cocina, *sin tirarla*", "etiqueta": "Piso en Castellar del Vallès",
+     "voz": "Esta cocina de Castellar. ¿Hay que tirarla entera? No.",
+     "pasos": [
+       {"titulo": "Fuera lo viejo", "voz": "Fuera los armarios viejos y el fluorescente.", "marcas": [{"tipo": "x", "x": 30, "y": 25, "w": 47, "h": 14}]},
+       {"titulo": "Se quedan", "voz": "La encimera y el horno se quedan.", "color": "blanco", "marcas": [{"tipo": "caja", "x": 30, "y": 50.5, "w": 49, "h": 5, "etiqueta": "SE QUEDA"}]}
+     ],
+     "final": {"titulo": "Misma cocina. *Sin obra.*", "voz": "Y así quedó.", "etiqueta": "Mismo sitio, mismo suelo"}},
     {"tipo": "mapa", "titulo": "Trabajamos en *toda la zona*", "pueblos": ["sabadell", "sant-cugat-del-valles", "terrassa"], "voz": "…"},
     {"tipo": "cierre", "voz": "Mans a l'Obra. Visita gratis. Lo hacemos todo nosotros."}
   ],
