@@ -1,5 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
+- 2026-12-26 · PUBLICADA · «Reel: idea de reforma, una cocina de los 70» · rama social/2026-12-27-reel-idea-cocina-70
 - 2026-12-26 · PUBLICADA · «Reel: cambiar la bañera por un plato de ducha» · rama social/2026-12-26-reel-banera-plato
 - 2026-12-25 · PUBLICADA · «Reel: com treballem, en 4 passos» · rama social/2026-12-25-reel-com-treballem
 - 2026-12-24 · PUBLICADA · «Reel: un baño en Sabadell, paso a paso» · rama social/2026-12-24-reel-bano-sabadell
