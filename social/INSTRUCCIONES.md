@@ -78,6 +78,7 @@ Reglas que no se saltan:
 - Las marcas, solo sobre lo que de verdad cambia entre el antes y el después que ha salido (mira las dos imágenes). Lo que no cambia puede ser un paso de «se queda».
 - Nada de precios cerrados; si sale un precio, de la calculadora, «desde» y «sin IVA».
 - Las imágenes se ponen en el `reel.json` con su enlace público de `…/contenido-redes/mansalobra/…`: al subir la rama, GitHub las baja a `social/fotos/ideas/`.
+- Cómo se piden las imágenes está en el mensaje de tu tarea (solo esas dos consultas). Si no puedes abrir los enlaces para verlas, sube igualmente el `reel.json`: GitHub las baja a la rama y monta el vídeo; haz `git pull`, mira `social/fotos/ideas/*.png` y los fotogramas, y corrige las marcas (o pide otra imagen) antes de darlo por bueno.
 - Como mucho 2 o 3 a la semana; el resto, obras reales.
 
 ### Formato de `reel.json`
