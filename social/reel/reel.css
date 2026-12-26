@@ -45,7 +45,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#1F2B33;font-family:D
 .mk{opacity:0;fill:none;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
 .mket{font:800 40px B;letter-spacing:1px;stroke:none;paint-order:stroke;opacity:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
 .pshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,28,33,.7) 0%,rgba(20,28,33,.15) 22%,rgba(20,28,33,0) 50%,rgba(20,28,33,.15) 70%,rgba(20,28,33,.6) 100%);pointer-events:none}
-.ptop{position:absolute;left:60px;right:60px;top:200px;text-align:center}
+.ptop{position:absolute;left:60px;right:60px;top:110px;text-align:center}
 .pt1,.pt2{display:inline-block;font:800 84px/1.04 B;letter-spacing:-2px;color:#fff;background:rgba(20,28,33,.62);padding:16px 30px;border-radius:20px}
 .pt1 .w.ac,.pt2 .w.ac{color:#E0A93B}
 .pchip,.pet{position:absolute;left:50%;top:1600px;transform:translateX(-50%);white-space:nowrap;font:800 40px D;letter-spacing:2px;text-transform:uppercase;color:#fff;background:rgba(20,28,33,.82);padding:16px 28px;border-radius:14px;opacity:0;max-width:980px;overflow:hidden;text-overflow:ellipsis}
