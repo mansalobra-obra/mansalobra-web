@@ -249,11 +249,13 @@ def html_reel(R, idioma, escenes, linies, total):
                          f'<div class="e1">{t(l1)}</div><div class="e2">{t(l2)}</div><div class="e3">mansalobra.com</div><div class="e4">WhatsApp 747 015 239</div></div>')
     data = json.dumps({"S": [{k: v for k, v in e.items() if k in ("tipo", "a", "b", "veus", "fotos", "pueblos", "numero", "decimales", "intro", "npasos", "hayfinal")} for e in escenes],
                        "L": linies, "T": total}, ensure_ascii=False)
+    # Avís fix tot el vídeo (p. ex. «Imágenes creadas con IA · idea de reforma»): obligatori si les fotos són fetes amb IA
+    aviso = f'<div class="aviso">{html.escape(R["aviso"])}</div>' if R.get("aviso") else ""
     css = (AQUI / "reel.css").read_text(encoding="utf-8")
     js = (AQUI / "reel.js").read_text(encoding="utf-8")
     fonts = font('B', 800, 'BricolageGrotesque-800.woff2') + font('D', 400, 'DMSans-400.woff2') + font('D', 700, 'DMSans-700.woff2')
     return (f'<!doctype html><html><head><meta charset="utf-8"><style>{fonts}{css}</style></head><body>'
-            f'{"".join(capes)}<div class="cap" id="cap"></div><div id="bar"></div><script>const D={data};{js}</script></body></html>')
+            f'{"".join(capes)}{aviso}<div class="cap" id="cap"></div><div id="bar"></div><script>const D={data};{js}</script></body></html>')
 
 
 # ---------------------------------------------------------------- «plano»: el pla de la reforma dibuixat sobre la foto d'abans

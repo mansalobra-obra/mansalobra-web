@@ -67,6 +67,19 @@ Es el formato preferido para los Reels de **antes y después**: sobre la foto de
 - Para acertar con las coordenadas: pinta una rejilla sobre la foto (Pillow, líneas cada 10 %), mírala y apunta los recuadros. Después, comprueba con fotogramas sin montar el vídeo entero: `FOTOGRAMES=2,5,8,11,14 python3 social/reel/reel.py social/posts/<carpeta>` deja `f_<segundo>.jpg` en la carpeta (bórralos antes de subir). Si una marca no cae encima de lo que toca, corrígela.
 - Con fotos del material de la app (`material:ID`) no las ves antes de subir: sube el `reel.json` con las marcas que deduzcas de la descripción, espera al montaje, haz `git pull` (las fotos quedan en `social/fotos/material/ID.jpg` y el `reel.json` ya apunta a ellas), mira las fotos con la rejilla, corrige las marcas y vuelve a subir.
 
+### Ideas de reforma con imágenes de IA (David, 26/12/2026: «no tiene por qué ser fotos nuestras… pilla cocinas viejas, baños, salones, terrazas… y propón mejoras»)
+
+Mismo formato «plano», pero con un antes y un después **hechos con IA** (Gemini), típicos de la zona: piso de los 70 del Vallès, casa de pueblo, baño con bañera y azulejo de flores, terraza con terrazo y toldo viejo… El después es la **misma habitación** editada (mismo encuadre), para que la cortina funcione.
+
+Reglas que no se saltan:
+- En el `reel.json`, `"aviso": "Imágenes creadas con IA · idea de reforma"` (sale fijo arriba todo el vídeo).
+- En el texto del post, una frase clara: «Imágenes creadas con IA: es una idea de reforma, no una obra nuestra.» Nunca digas ni insinúes que es una obra hecha, un cliente o un municipio concreto («un piso como hay miles en Sabadell» sí; «este piso de Sabadell» no).
+- El final dice «Así la reformaríamos» (condicional), no «así quedó».
+- Las marcas, solo sobre lo que de verdad cambia entre el antes y el después que ha salido (mira las dos imágenes). Lo que no cambia puede ser un paso de «se queda».
+- Nada de precios cerrados; si sale un precio, de la calculadora, «desde» y «sin IVA».
+- Las imágenes se ponen en el `reel.json` con su enlace público de `…/contenido-redes/mansalobra/…`: al subir la rama, GitHub las baja a `social/fotos/ideas/`.
+- Como mucho 2 o 3 a la semana; el resto, obras reales.
+
 ### Formato de `reel.json`
 
 ```json

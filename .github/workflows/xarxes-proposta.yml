@@ -46,7 +46,7 @@ jobs:
           RAMA: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if ! grep -rqE '"material:[0-9]+"' "$CARPETA"/*.json; then echo "Sense material de l'app"; exit 0; fi
+          if ! grep -rqE '"(material:[0-9]+|https://vblyzzhixeoamcstnsqk\.supabase\.co/storage/v1/object/public/contenido-redes/mansalobra/[^"]+)"' "$CARPETA"/*.json; then echo "Sense material de l'app ni imatges d'idees"; exit 0; fi
           TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mansalobra-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
           export TOKEN
@@ -59,7 +59,21 @@ jobs:
               return json.loads(urllib.request.urlopen(req, timeout=120).read())
           d = pathlib.Path(os.environ["CARPETA"])
           fitxers = [f for f in (d / "reel.json", d / "post.json") if f.exists()]
+          # Imatges d'idees de reforma fetes amb IA (enllaç públic): es baixen i es posen a social/fotos/ideas/
+          IDEA = r'"(https://vblyzzhixeoamcstnsqk\.supabase\.co/storage/v1/object/public/contenido-redes/mansalobra/([\w/.-]+))"'
+          di = pathlib.Path("social/fotos/ideas"); 
+          for f in fitxers:
+              t = f.read_text(encoding="utf-8")
+              for url, ruta in set(re.findall(IDEA, t)):
+                  nom = re.sub(r"[^\w.-]", "-", ruta.split("/")[-1])
+                  di.mkdir(parents=True, exist_ok=True)
+                  (di / nom).write_bytes(urllib.request.urlopen(url, timeout=120).read())
+                  t = t.replace(f'"{url}"', f'"social/fotos/ideas/{nom}"')
+              f.write_text(t, encoding="utf-8")
           ids = sorted({int(x) for f in fitxers for x in re.findall(r'"material:(\d+)"', f.read_text(encoding="utf-8"))})
+          if not ids:
+              print("Només imatges d'idees")
+              raise SystemExit(0)
           urls = llamar({"accion": "urls", "ids": ids}).get("urls", {})
           falten = [i for i in ids if str(i) not in urls]
           if falten: raise SystemExit(f"No trobo (o encara no està llest) el material: {falten}")
@@ -81,7 +95,7 @@ jobs:
           fi
           git config user.name "Mans a l'Obra"
           git config user.email "reformesmansalobra@gmail.com"
-          git add -f social/fotos/material "$CARPETA"
+          git add -f social/fotos/material social/fotos/ideas "$CARPETA" 2>/dev/null || git add -f "$CARPETA" social/fotos
           git commit -qm "Fotos de l'app per a $CARPETA"
           git push -q origin "HEAD:$RAMA"
       - name: Eines per muntar el vídeo
