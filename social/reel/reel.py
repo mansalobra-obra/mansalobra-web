@@ -292,7 +292,7 @@ def marca_svg(ruta, m, pas, j, color_def):
     et = ""
     if m.get("etiqueta"):
         ty = y0 - 18 if y0 > 90 else y1 + 52
-        et = f'<text class="mket" x="{x0 + 6:.0f}" y="{ty:.0f}" fill="{col}">{html.escape(m["etiqueta"])}</text>'
+        et = f'<text class="mket" x="{max(26, x0 + 6):.0f}" y="{ty:.0f}" fill="{col}">{html.escape(m["etiqueta"])}</text>'
     return f'<g class="mk" data-p="{pas}" data-j="{j}" stroke="{col}">{"".join(trazos)}{et}</g>'
 
 
