@@ -31,6 +31,12 @@ Cuando el equipo pide **Cambios** o hace un **encargo** desde la app, el sistema
 8. **Revisa el vídeo**: espera a que termine el workflow (`gh run watch` o `gh run list --branch <rama>`; tarda ~5 min), haz `git pull` de la rama y mira `portada.jpg` y 4 fotogramas (`ffmpeg -ss <s> -i reel.mp4 -frames:v 1 f.jpg`). Si algo se ve mal (texto cortado, foto que no toca), corrígelo y vuelve a subir.
 9. Termina con 2 líneas: qué Reel has propuesto y que sale solo a las 19:00 si nadie dice nada.
 
+## Encargos de vídeo desde la app y qué cuenta como «el Reel de hoy» (27/12/2026)
+
+- **El Reel de un día es el que se publica o se programa ese día** (la fecha de la línea en `social/ESTADO.md`), no el que tiene esa fecha en el nombre de la rama. Si el de hoy ya salió ayer porque David lo aprobó antes, hoy toca otro. Nombra siempre la rama con la fecha del día en que se publica.
+- En `social/ESTADO.md`, sección de encargos, un encargo en estado **«VÍDEO PARA TI (hazlo)»** es un vídeo que David o Llorenç han pedido desde la app: hazlo **antes que nada** (después de los CAMBIOS PEDIDOS), aunque hoy ya haya otro Reel. Pon `"encargo": "<id>"` en su `reel.json` (el id sale en la línea: `encargo <id>`) y así queda marcado como hecho al llegar a la app. Si hoy ya hay otro Reel programado, pon `auto_publicar` a las 19:00 del día siguiente; si no, a las 19:00 de hoy (o, si ya han pasado, del día siguiente).
+- Las vueltas de las 13:41 y las 16:41 son solo para eso: si no hay CAMBIOS PEDIDOS ni encargos de vídeo pendientes, termina enseguida sin hacer nada.
+
 ## Material de obras (fotos y vídeos que sube el equipo desde la app)
 
 Desde el 21/12/2026 David y Llorenç suben desde la app («Fotos y vídeos de obras») las fotos y vídeos de sus obras, de ahora y de antes. Las fotos están guardadas en privado; **tú no las ves**, pero la IA describe cada una y el executor deja el catálogo (solo texto) en `social/material/CATALOGO.md`:

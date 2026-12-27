@@ -66,6 +66,9 @@ jobs:
                   sh("git", "checkout", "-B", rama, f"origin/{rama}")
               else:
                   sh("git", "checkout", "-B", rama)
+              if res.get("saltar"):
+                  print("Encàrrec de vídeo: el farà l'agent de xarxes")
+                  raise SystemExit(0)
               if res.get("reel"):
                   # Reel: es puja el reel.json corregit i es torna a muntar el vídeo (workflow de propostes, que l'envia a l'app)
                   d = pathlib.Path(carpeta); d.mkdir(parents=True, exist_ok=True)

@@ -18,6 +18,8 @@ Deno.serve(async (req) => {
     const b = await req.json();
     if (!AREAS.includes(b.area) || !b.tipo || !b.titulo) return json({ error: "FALTAN_CAMPOS" }, 400);
     const db = admin();
+    // Si el Reel respon a un encàrrec de vídeo de l'app, l'encàrrec queda fet
+    if (b.encargo) await db.from("encargos").update({ estado: "hecho" }).eq("id", String(b.encargo)).eq("estado", "agente");
     const fila = {
       area: b.area,
       tipo: String(b.tipo),

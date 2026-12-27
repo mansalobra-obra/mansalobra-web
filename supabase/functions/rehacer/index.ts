@@ -90,6 +90,13 @@ async function tarea(db: ReturnType<typeof admin>, t: string, error?: string, pr
   if (tipo === "encargo") {
     const { data: e } = await db.from("encargos").select("*").eq("id", idTxt).maybeSingle();
     if (!e) throw new Error("No encuentro el encargo");
+    if (/v[ií]deos?\b|\breels?\b|\bvideo/i.test(e.texto ?? "")) {
+      // Un vídeo el fa l'agent de xarxes (Reels, format «plano», imatges d'IA): el deixem per a ell
+      await db.from("encargos").update({ estado: "agente" }).eq("id", idTxt);
+      await db.from("avisos").insert({ area: "marketing", titulo: "Vídeo encargado",
+        texto: "El vídeo lo prepara el agente de redes en su próxima vuelta (9:41, 13:41 o 16:41) y te aparecerá aquí para aprobarlo.", url: "/app/#marketing" });
+      return { saltar: true };
+    }
     const pide = `${e.autor ?? "El equipo"} te encarga: «${e.texto}».\n` +
       (previo ? `\nTu intento anterior:\n${JSON.stringify(previo, null, 1)}\n` : "") +
       (error ? `\nEl intento anterior falló así: ${error}. Corrígelo (normalmente, acortar textos).\n` : "") +

@@ -142,7 +142,7 @@ jobs:
                   "area": "marketing", "tipo": "reel", "clave": os.environ["RAMA"], "agente": "xarxes",
                   "titulo": r.get("titulo") or texto.split("\n")[0][:120],
                   "resumen": r.get("resumen") or texto.split("\n")[0][:300],
-                  "enlaces": [], "auto_publicar": r.get("auto_publicar"),
+                  "enlaces": [], "auto_publicar": r.get("auto_publicar"), "encargo": r.get("encargo"),
                   "contenido": {"rama": os.environ["RAMA"], "carpeta": str(d), "video": base + str(d / "reel.mp4"),
                                 "portada": base + str(d / "portada.jpg"), "texto": texto, "idioma": r.get("idioma"),
                                 "clase": r.get("clase")},
