@@ -15,8 +15,8 @@ sys.path.insert(0, str(AQUI))
 import voz  # noqa: E402
 
 FPS, W, H = 30, 1080, 1920
-TIPOS = {"gancho", "fotos", "lista", "antesdespues", "dato", "mapa", "cierre", "plano"}
-MINIMS = {"gancho": 2.6, "fotos": 2.4, "lista": 3.0, "antesdespues": 5.4, "dato": 3.0, "mapa": 5.0, "cierre": 3.6, "plano": 7.0}
+TIPOS = {"gancho", "fotos", "lista", "antesdespues", "dato", "mapa", "cierre", "plano", "cine"}
+MINIMS = {"gancho": 2.6, "fotos": 2.4, "lista": 3.0, "antesdespues": 5.4, "dato": 3.0, "mapa": 5.0, "cierre": 3.6, "plano": 7.0, "cine": 2.0}
 
 # Pobles on treballem (lat, lon) i com s'escriuen
 POBLES = {
@@ -92,6 +92,26 @@ def so_whoosh(n, intens=0.05):
     return (x / (np.abs(x).max() + 1e-9) * env * intens).astype("float32")
 
 
+def musica_cine(n, SR, talls):
+    """Fons musical de «cine» fet aquí mateix: dron greu que respira, pols suau (90 bpm) i un cop greu a l'inici i a cada tall."""
+    t = np.arange(n) / SR
+    env = np.minimum(1, t / 1.2) * np.minimum(1, (t[-1] - t) / 1.5)
+    lfo = .6 + .4 * np.sin(2 * np.pi * .11 * t)
+    dron = (np.sin(2 * np.pi * 55 * t) + .55 * np.sin(2 * np.pi * 82.4 * t + .7) + .3 * np.sin(2 * np.pi * 110.3 * t) + .18 * np.sin(2 * np.pi * 164.8 * t + 1.3)) * lfo
+    so = .05 * dron * env
+    bat = 60 / 90
+    k = int(.35 * SR); tk = np.arange(k) / SR
+    kick = np.sin(2 * np.pi * (48 + 60 * np.exp(-tk * 30)) * tk) * np.exp(-tk * 9)
+    for b in np.arange(.0, t[-1] - .4, bat):
+        s = int(b * SR); so[s:s + k] += .07 * kick[: n - s] * env[s] if s < n else 0
+    m = int(1.6 * SR); tm = np.arange(m) / SR
+    boom = np.sin(2 * np.pi * (36 + 30 * np.exp(-tm * 6)) * tm) * np.exp(-tm * 2.2)
+    for c in [0.0] + list(talls[3::3]):
+        s = int(max(0, c - .05) * SR)
+        if s < n: so[s:s + m] += .16 * boom[: n - s]
+    return so.astype("float32")
+
+
 def munta(carpeta):
     d = pathlib.Path(carpeta)
     R = json.loads((d / "reel.json").read_text(encoding="utf-8"))
@@ -117,6 +137,13 @@ def munta(carpeta):
             fin = (e.get("final") or {}).get("voz")
             veus = ([e["voz"]] if isinstance(e.get("voz"), str) else []) + [p["voz"] for p in pasos] + ([fin] if fin else [])
             e = {**e, "intro": 1 if isinstance(e.get("voz"), str) else 0, "npasos": len(pasos), "hayfinal": 1 if fin else 0}
+        if e["tipo"] == "cine":
+            # Pla de cine: una frase de veu per pla, talls ràpids
+            planos = e.get("planos") or []
+            if not planos or any(not p.get("foto") or not p.get("voz") for p in planos):
+                raise SystemExit(f"L'escena {i + 1} (cine) necessita «planos» amb «foto» i «voz»")
+            veus = [p["voz"] for p in planos]
+            e = {**e, "nplanos": len(planos)}
         subs = e.get("subtitulo") or veus
         if isinstance(subs, str):
             subs = [subs]
@@ -128,7 +155,7 @@ def munta(carpeta):
             pistes.append((cur, x))
             tl.append([round(cur, 3), round(cur + dur, 3)])
             linies.append({"a": round(cur, 3), "b": round(cur + dur, 3), "s": subs[j] if j < len(subs) else v, "e": i})
-            cur += dur + 0.28
+            cur += dur + (0.1 if e["tipo"] == "cine" else 0.28)
         fi = max(cur + 0.15, a + MINIMS[e["tipo"]])
         escenes.append({**e, "a": round(a, 3), "b": round(fi, 3), "veus": tl})
         tt = fi
@@ -146,6 +173,14 @@ def munta(carpeta):
     for e in escenes:
         if e["tipo"] == "plano" and e.get("hayfinal") and e["veus"]:
             w = so_whoosh(int(.35 * SR), .09); s = int(max(0, e["veus"][-1][0] - .35) * SR); so[s:s + len(w)] += w[: len(so) - s]
+    if any(e["tipo"] == "cine" for e in escenes):
+        for e in escenes:
+            if e["tipo"] != "cine":
+                continue
+            for v in e["veus"][1:]:
+                w = so_whoosh(int(.28 * SR), .07); s = int(max(0, v[0] - .2) * SR); so[s:s + len(w)] += w[: len(so) - s]
+        so = so / max(1e-6, np.abs(so).max()) * 0.92
+        so += musica_cine(len(so), SR, [v[0] for e in escenes if e["tipo"] == "cine" for v in e["veus"]])
     so = so / max(1e-6, np.abs(so).max()) * 0.92
 
     # 3) Pàgina animada
@@ -242,12 +277,14 @@ def html_reel(R, idioma, escenes, linies, total):
             capes.append(f'<div class="sc tinta" id="s{i}"><div class="mt">{words(e.get("titulo"))}</div><svg class="map" viewBox="0 0 1080 1000">{mapa_svg(e, ca)}</svg></div>')
         elif k == "plano":
             capes.append(plano_html(e, i, ca))
+        elif k == "cine":
+            capes.append(cine_html(e, i))
         elif k == "cierre":
             l1 = e.get("linea1") or "Visita gratis"
             l2 = e.get("linea2") or ("Ho fem tot nosaltres" if ca else "Lo hacemos todo nosotros")
             capes.append(f'<div class="sc tinta" id="s{i}"><div class="endlogo">{LOGO}</div><div class="endname">Mans a l’Obra</div>'
                          f'<div class="e1">{t(l1)}</div><div class="e2">{t(l2)}</div><div class="e3">mansalobra.com</div><div class="e4">WhatsApp 747 015 239</div></div>')
-    data = json.dumps({"S": [{k: v for k, v in e.items() if k in ("tipo", "a", "b", "veus", "fotos", "pueblos", "numero", "decimales", "intro", "npasos", "hayfinal")} for e in escenes],
+    data = json.dumps({"S": [{k: v for k, v in e.items() if k in ("tipo", "a", "b", "veus", "fotos", "pueblos", "numero", "decimales", "intro", "npasos", "hayfinal", "nplanos", "movs")} for e in escenes],
                        "L": linies, "T": total}, ensure_ascii=False)
     # Avís fix tot el vídeo (p. ex. «Imágenes creadas con IA · idea de reforma»): obligatori si les fotos són fetes amb IA
     aviso = f'<div class="aviso">{html.escape(R["aviso"])}</div>' if R.get("aviso") else ""
@@ -312,6 +349,33 @@ def plano_html(e, i, ca):
             f'<div class="pl d"><img src="{uD}"></div><div class="flash"></div><div class="pshade"></div>'
             f'<div class="ptop"><span class="pt1">{words(e.get("titulo"))}</span><span class="pt2">{words(fin.get("titulo"))}</span></div>'
             f'{etiqueta}{chips}<span class="pchip fin">{html.escape(fin.get("etiqueta") or ("Mateix espai." if ca else "Mismo espacio."))}</span></div>')
+
+
+# ---------------------------------------------------------------- «cine»: plans de cine (imatges) amb càmera, focus, llum, partícules i gra
+MOVS = ["in", "izq", "out", "sube", "der", "in", "baja"]
+
+
+def gra_b64():
+    import random
+    rnd = random.Random(7)
+    im = Image.new("L", (256, 256))
+    im.putdata([max(0, min(255, int(rnd.gauss(128, 46)))) for _ in range(256 * 256)])
+    b = io.BytesIO(); im.save(b, "PNG")
+    return b64(b.getvalue(), "image/png")
+
+
+def cine_html(e, i):
+    import random
+    rnd = random.Random(i + 3)
+    pl = []
+    for k, p in enumerate(e["planos"]):
+        u, _ = foto(p["foto"])
+        pl.append(f'<div class="cp" data-k="{k}" data-m="{p.get("mov") or MOVS[k % len(MOVS)]}"><img src="{u}"><div class="sweep"></div></div>')
+    pts = "".join(
+        f'<i class="pt" data-x="{rnd.random():.3f}" data-y="{rnd.random():.3f}" data-v="{.02 + .06 * rnd.random():.3f}" data-s="{4 + 18 * rnd.random() ** 3:.1f}" data-f="{rnd.random() * 6.28:.2f}"></i>'
+        for _ in range(46))
+    return (f'<div class="sc cine" id="s{i}">{"".join(pl)}<div class="pts">{pts}</div>'
+            f'<div class="viny"></div><div class="gra" style="background-image:url({gra_b64()})"></div><div class="flash"></div></div>')
 
 
 def words(s):

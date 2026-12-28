@@ -137,6 +137,42 @@ const R = {
     const cf = $('.pchip.fin', el); cf.style.transform = `translate(-50%, ${(1 - back(io(t, tRev + .7, tRev + 1.15))) * 30}px)`;
     el.style.transform = shake(t, tRev + .5, 10);
   },
+  cine(el, e, t) {
+    const v = e.veus, n = e.nplanos;
+    const st = k => (k === 0 ? e.a : v[k][0] - .06), en = k => (k + 1 < n ? st(k + 1) : e.b + .4);
+    let cur = 0; for (let k = 0; k < n; k++) if (t >= st(k)) cur = k;
+    $$('.cp', el).forEach((c, k) => {
+      const on = k === cur || (k === cur - 1 && t < st(cur) + .16);
+      c.style.opacity = on ? 1 : 0; c.style.zIndex = k === cur ? 2 : 1;
+      if (!on) return;
+      const a = st(k), b = en(k), p = io(t, a, b), pe = inout(p), m = c.dataset.m;
+      let z = 1.12, x = 0, y = 0, r = 0;
+      if (m === 'in') z = 1.08 + .26 * pe; else if (m === 'out') z = 1.34 - .24 * pe;
+      else if (m === 'izq') { z = 1.22; x = 5 - 10 * pe; } else if (m === 'der') { z = 1.22; x = -5 + 10 * pe; }
+      else if (m === 'sube') { z = 1.2; y = 5 - 10 * pe; } else if (m === 'baja') { z = 1.2; y = -5 + 10 * pe; }
+      r = (k % 2 ? 1 : -1) * .8 * (pe - .5);
+      // entrada en «latigazo»: s'entra lliscant amb desenfocament de moviment
+      const w = io(t, a, a + .22), dir = k % 2 ? 1 : -1;
+      x += dir * 22 * Math.pow(1 - w, 2) * (k ? 1 : 0);
+      const blur = (k ? 16 * Math.pow(1 - w, 2) : 0) + 7 * Math.pow(1 - io(t, a + .1, a + .6), 2) * (k % 3 === 1 ? 1 : 0) + (k === 0 ? 10 * Math.pow(1 - io(t, a, a + .7), 2) : 0);
+      const img = $('img', c);
+      img.style.transform = `translate(${x}%, ${y}%) scale(${z}) rotate(${r}deg)`;
+      img.style.filter = `blur(${blur.toFixed(1)}px) contrast(1.12) saturate(1.18) brightness(${(.92 + .12 * Math.sin(p * 3.1)).toFixed(3)})`;
+      const sw = $('.sweep', c), q = io(t, a + .15, b);
+      sw.style.transform = `translateX(${-120 + 240 * q}%) rotate(18deg)`; sw.style.opacity = .55 * Math.sin(Math.PI * q);
+    });
+    // flaix a cada tall
+    const tc = cur ? st(cur) : -9, fp = io(t, tc, tc + .18);
+    $('.flash', el).style.opacity = fp > 0 && fp < 1 ? .35 * (1 - fp) : 0;
+    // partícules (pols o gotes) que suren davant de la càmera
+    $$('.pt', el).forEach(pt => {
+      const s = +pt.dataset.s, y = ((+pt.dataset.y - t * +pt.dataset.v) % 1 + 1) % 1, x = +pt.dataset.x + .02 * Math.sin(t * .7 + +pt.dataset.f);
+      pt.style.transform = `translate(${x * 1080}px, ${y * 1920}px)`; pt.style.width = pt.style.height = s + 'px';
+      pt.style.opacity = (.25 + .35 * Math.sin(t * 1.3 + +pt.dataset.f) ** 2) * (s > 14 ? .5 : 1); pt.style.filter = `blur(${s > 12 ? 3 : .6}px)`;
+    });
+    const g = $('.gra', el), fr = Math.floor(t * 24);
+    g.style.backgroundPosition = `${(fr * 73) % 256}px ${(fr * 151) % 256}px`;
+  },
   cierre(el, e, t) {
     const lg = $('.endlogo', el), p = io(t, e.a + .05, e.a + .55);
     lg.style.opacity = ease(p * 1.5); lg.style.transform = `scale(${.4 + .6 * back(p)}) rotate(${(1 - ease(p)) * -12}deg)`;
@@ -151,6 +187,26 @@ function caption(t) {
   let h = '';
   const e = S.find(s => t >= s.a && t < s.b + TR) || S[S.length - 1];
   const amagat = ['lista', 'cierre', 'mapa'].includes(e.tipo);
+  const cap = $('#cap');
+  if (e.tipo === 'cine') {
+    cap.classList.add('cine'); cap.style.top = '430px';
+    for (const l of L) {
+      if (t < l.a - .05 || t > l.b + .2) continue;
+      const ws = l.s.split(' '), tot = l.s.length; let acc = 0; const tm = [];
+      ws.forEach(w => { const a = l.a + (acc / tot) * (l.b - l.a); acc += w.length + 1; tm.push([a, l.a + (acc / tot) * (l.b - l.a)]); });
+      const grups = []; let g = [], len = 0;
+      ws.forEach((w, j) => { g.push(j); len += w.length + 1; if (len > 15 || /[.,;:?!]$/.test(w) || g.length >= 4) { grups.push(g); g = []; len = 0; } });
+      if (g.length) grups.push(g);
+      let ara = 0; ws.forEach((w, j) => { if (t >= tm[j][0]) ara = j; });
+      const gr = grups.find(x => x.includes(ara)) || grups[0];
+      const mig = Math.ceil(gr.length / 2);
+      h = gr.map((j, q) => { const c = j < ara ? 'on' : j === ara ? 'now' : 'fut';
+        return (q === mig && gr.length > 2 ? '<br>' : '') + `<span class="${c}">${ws[j].replace(/</g, '&lt;')}</span>`; }).join(' ');
+    }
+    if (h !== lastCap) { cap.innerHTML = h; lastCap = h; }
+    return;
+  }
+  cap.classList.remove('cine');
   for (const l of L) {
     if (amagat || t < l.a - .05 || t > l.b + .25) continue;
     const ws = l.s.split(' '), tot = l.s.length; let acc = 0;
@@ -158,7 +214,6 @@ function caption(t) {
       const fi = l.a + (acc / tot) * (l.b - l.a); const c = t >= fi ? 'on' : (t >= st ? 'now' : 'k');
       return `<span class="${c}">${w.replace(/</g, '&lt;')}</span>`; }).join(' ') + '</span>';
   }
-  const cap = $('#cap');
   cap.style.top = e.tipo === 'dato' ? '1090px' : e.tipo === 'plano' ? '1330px' : '1170px';
   if (h !== lastCap) { cap.innerHTML = h; lastCap = h; }
 }
