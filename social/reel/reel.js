@@ -190,8 +190,9 @@ function caption(t) {
   const cap = $('#cap');
   if (e.tipo === 'cine') {
     cap.classList.add('cine'); cap.style.top = '430px';
+    const ie = S.indexOf(e);
     for (const l of L) {
-      if (t < l.a - .05 || t > l.b + .2) continue;
+      if (l.e !== ie || t < l.a - .05 || t > l.b + .2) continue;
       const ws = l.s.split(' '), tot = l.s.length; let acc = 0; const tm = [];
       ws.forEach(w => { const a = l.a + (acc / tot) * (l.b - l.a); acc += w.length + 1; tm.push([a, l.a + (acc / tot) * (l.b - l.a)]); });
       const grups = []; let g = [], len = 0;
