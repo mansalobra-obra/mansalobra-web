@@ -56,7 +56,7 @@ Cómo usarlas:
 
 ### La rueda (alterna, nunca dos días seguidos del mismo tipo)
 
-1. **Educativo**: resuelve una duda concreta de quien quiere reformar (temas en `social/reels/temas.md`). Gancho con la duda, 2–4 escenas que la explican (lista de pasos, dato con un precio de la calculadora, fotos de obras nuestras que lo ilustren) y cierre.
+1. **Educativo** (mejor en estilo «cine», ver abajo): resuelve una duda concreta de quien quiere reformar (temas en `social/reels/temas.md`). Gancho con la duda, 2–4 escenas que la explican (lista de pasos, dato con un precio de la calculadora, fotos de obras nuestras que lo ilustren) y cierre.
 2. **Antes y después** (mejor en formato «plano», ver abajo): fotos reales del material de obras (`social/material/CATALOGO.md`, ver arriba) o de `social/fotos/<obra>/`. Una obra puede dar varios Reels (una estancia cada uno, o el proceso paso a paso). Cuenta solo lo que dice `info.md`; el municipio, solo si está en `info.md`.
 3. **Variado**: zonas donde trabajamos con el mapa (`mapa`), cómo trabajamos (visita gratis, presupuesto por partidas, obra limpia, fechas por escrito), un precio orientativo (`dato`), mito o verdad, checklist antes de empezar una obra, trabajos pequeños…
 
@@ -86,6 +86,22 @@ Reglas que no se saltan:
 - Las imágenes se ponen en el `reel.json` con su enlace público de `…/contenido-redes/mansalobra/…`: al subir la rama, GitHub las baja a `social/fotos/ideas/`.
 - Cómo se piden las imágenes está en el mensaje de tu tarea (solo esas dos consultas). Si no puedes abrir los enlaces para verlas, sube igualmente el `reel.json`: GitHub las baja a la rama y monta el vídeo; haz `git pull`, mira `social/fotos/ideas/*.png` y los fotogramas, y corrige las marcas (o pide otra imagen) antes de darlo por bueno.
 - Como mucho 2 o 3 a la semana; el resto, obras reales.
+
+### Estilo «cine» (David, 28/12/2026: «los vídeos deberían ser así de guapos», un Reel de @viralis.ai con planos macro de cine)
+
+Para los **educativos** («¿por qué sale humedad?», «qué hay detrás del azulejo», «por qué se atasca el desagüe», «cómo funciona un plato de ducha»…), mejor en estilo cine: planos macro a pantalla completa que cambian cada 2-3 segundos, con movimiento de cámara, desenfoque, luz, partículas, música de fondo y subtítulos palabra a palabra. Lo monta la escena `cine`:
+
+```json
+{"tipo": "cine", "planos": [
+  {"foto": "<imagen>", "mov": "in", "voz": "Esa mancha de la pared no es pintura vieja."},
+  {"foto": "<imagen>", "mov": "out", "voz": "Es agua. Y viene de algún sitio."}
+]}
+```
+
+- Un plano = una frase corta de voz (5-12 palabras). De 7 a 10 planos y después el `cierre`. `mov`: `in`, `out`, `izq`, `der`, `sube`, `baja` (si no lo pones, va alternando).
+- Las imágenes, con IA (las mismas dos consultas de tu tarea, `'carpeta','mansalobra/cine'`). Estilo: «Fotograma de película, plano macro cinematográfico, vertical 9:16, profundidad de campo muy corta, luz dramática lateral cálida, colores ricos, nitidez extrema en el punto de enfoque y fondo muy desenfocado, aspecto de anuncio de alta gama. Sin personas, sin manos. MUY IMPORTANTE: sin ningún texto, letra, número ni logotipo.». Puedes pedir las 8 a la vez (8 `net.http_post` en una sola consulta) y leerlas al cabo de un minuto.
+- Siempre `"aviso": "Imágenes creadas con IA"` y la frase «Imágenes creadas con IA.» en el texto. Lo que se explica tiene que ser cierto (nada de datos inventados); las imágenes solo ilustran.
+- Mira las imágenes antes (o los fotogramas después de montar): si alguna no se entiende o parece otra cosa, pídela otra vez.
 
 ### Formato de `reel.json`
 
