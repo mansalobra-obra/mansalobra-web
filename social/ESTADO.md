@@ -1,6 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
-- 2026-12-28 · PENDIENTE de aprobar · «Reel (estilo cine): ¿por qué sale humedad en la pared?» · rama social/2026-12-29-reel-cine-humedad
+- 2026-12-28 · PUBLICADA · «Reel (estilo cine): ¿por qué sale humedad en la pared?» · rama social/2026-12-29-reel-cine-humedad
 - 2026-12-28 · PUBLICADA · «Reel: trabajos pequeños, ¿venís por una bombilla?» · rama social/2026-12-28-reel-trabajos-pequenos
 - 2026-12-27 · PUBLICADA · «Reel: idea de reforma, una sala dels 80 (IA)» · rama social/2026-12-27-reel-idea-sala-80
 - 2026-12-27 · PENDIENTE de aprobar · «¿Reformar la cocina sin tirarla?» · rama social/2026-12-27-reformar-cocina-sin-tirarla-plan-paso-a-paso
