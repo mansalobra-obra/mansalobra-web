@@ -1,6 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
-- 2026-12-30 · PENDIENTE de aprobar · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
+- 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
 - 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
 - 2026-12-28 · PUBLICADA · «Reel (estilo cine): ¿por qué sale humedad en la pared?» · rama social/2026-12-29-reel-cine-humedad
 - 2026-12-28 · PUBLICADA · «Reel: trabajos pequeños, ¿venís por una bombilla?» · rama social/2026-12-28-reel-trabajos-pequenos
