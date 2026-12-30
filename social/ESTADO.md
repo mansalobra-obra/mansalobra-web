@@ -1,9 +1,11 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
+- 2026-12-30 · PENDIENTE de aprobar · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
+- 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
 - 2026-12-28 · PUBLICADA · «Reel (estilo cine): ¿por qué sale humedad en la pared?» · rama social/2026-12-29-reel-cine-humedad
 - 2026-12-28 · PUBLICADA · «Reel: trabajos pequeños, ¿venís por una bombilla?» · rama social/2026-12-28-reel-trabajos-pequenos
 - 2026-12-27 · PUBLICADA · «Reel: idea de reforma, una sala dels 80 (IA)» · rama social/2026-12-27-reel-idea-sala-80
-- 2026-12-27 · PENDIENTE de aprobar · «¿Reformar la cocina sin tirarla?» · rama social/2026-12-27-reformar-cocina-sin-tirarla-plan-paso-a-paso
+- 2026-12-27 · DESCARTADA · «¿Reformar la cocina sin tirarla?» · rama social/2026-12-27-reformar-cocina-sin-tirarla-plan-paso-a-paso
 - 2026-12-26 · PUBLICADA · «Reel: idea de reforma, una cocina de los 70» · rama social/2026-12-27-reel-idea-cocina-70
 - 2026-12-26 · PUBLICADA · «Reel: cambiar la bañera por un plato de ducha» · rama social/2026-12-26-reel-banera-plato
 - 2026-12-25 · PUBLICADA · «Reel: com treballem, en 4 passos» · rama social/2026-12-25-reel-com-treballem
