@@ -1,6 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
-- 2026-12-31 · PENDIENTE de aprobar · «Reel: mito o verdad, ¿una reforma siempre se alarga?» · rama social/2026-12-31-reel-mito-reforma-alarga
+- 2026-12-31 · PUBLICADA · «Reel: mito o verdad, ¿una reforma siempre se alarga?» · rama social/2026-12-31-reel-mito-reforma-alarga
 - 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
 - 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
 - 2026-12-28 · PUBLICADA · «Reel (estilo cine): ¿por qué sale humedad en la pared?» · rama social/2026-12-29-reel-cine-humedad
