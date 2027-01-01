@@ -1,6 +1,6 @@
 # Estado de las publicaciones de redes (lo escribe el executor; no editar a mano)
 
-- 2027-01-01 · PENDIENTE de aprobar · «Reel (estil cine): com es treu el gotelé?» · rama social/2027-01-01-reel-cine-gotele
+- 2027-01-01 · PUBLICADA · «Reel (estil cine): com es treu el gotelé?» · rama social/2027-01-01-reel-cine-gotele
 - 2026-12-31 · PUBLICADA · «Reel: mito o verdad, ¿una reforma siempre se alarga?» · rama social/2026-12-31-reel-mito-reforma-alarga
 - 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
 - 2026-12-30 · PUBLICADA · «Reel: idea de reforma, un bany dels 70 (IA)» · rama social/2026-12-30-reel-idea-bany-70
