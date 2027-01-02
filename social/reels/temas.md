@@ -32,3 +32,6 @@ Precios: solo de la calculadora (`P` en `src/src.html`), siempre «desde», «si
 - [ ] Sabadell · la obra en 20 segundos (enderroc → pladur → suelo → acabado)
 - [ ] Castellar · cocina sin obra grande
 - [ ] Castellar · comedor y dormitorio: friso en blanco
+
+## Ideas de reforma con IA
+- [x] Dormitorio de los 80 (papel pintado y terrazo) — 2027-01-02

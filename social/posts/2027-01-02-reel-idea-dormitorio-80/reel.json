@@ -1,0 +1,117 @@
+{
+  "tipo": "reel",
+  "clase": "antesdespues",
+  "idioma": "es",
+  "titulo": "Reel: idea de reforma, un dormitorio de los 80 (IA)",
+  "auto_publicar": "2027-01-02T19:00:00+01:00",
+  "aviso": "Imágenes creadas con IA · idea de reforma",
+  "escenas": [
+    {
+      "tipo": "plano",
+      "antes": "https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/contenido-redes/mansalobra/ideas/dormitorio-80-antes-1798879710052.png",
+      "despues": "https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/contenido-redes/mansalobra/ideas/dormitorio-80-despues-1798879791889.png",
+      "titulo": "¿Dormitorio de *los 80*?",
+      "etiqueta": "Un piso como hay miles en el Vallès",
+      "voz": "¿Un dormitorio de los ochenta? Así lo reformaríamos, sin obra grande.",
+      "pasos": [
+        {
+          "titulo": "Fuera el papel",
+          "voz": "Fuera el papel pintado. Paredes lisas, en blanco roto.",
+          "marcas": [
+            {
+              "tipo": "x",
+              "x": 4,
+              "y": 22,
+              "w": 26,
+              "h": 24
+            },
+            {
+              "tipo": "x",
+              "x": 72,
+              "y": 30,
+              "w": 14,
+              "h": 26
+            }
+          ]
+        },
+        {
+          "titulo": "Tarima encima",
+          "voz": "El terrazo no se levanta: la tarima flotante va encima, si el suelo está plano.",
+          "marcas": [
+            {
+              "tipo": "caja",
+              "x": 8,
+              "y": 74,
+              "w": 86,
+              "h": 21,
+              "etiqueta": "TARIMA FLOTANTE"
+            }
+          ]
+        },
+        {
+          "titulo": "Luz y techo",
+          "voz": "Lámpara nueva y el techo, pintado.",
+          "marcas": [
+            {
+              "tipo": "circulo",
+              "x": 36,
+              "y": 13,
+              "w": 18,
+              "h": 16
+            },
+            {
+              "tipo": "caja",
+              "x": 27,
+              "y": 27,
+              "w": 16,
+              "h": 9,
+              "etiqueta": "SE REPARA"
+            }
+          ]
+        },
+        {
+          "titulo": "Se quedan",
+          "voz": "La ventana y la cama se quedan.",
+          "color": "blanco",
+          "marcas": [
+            {
+              "tipo": "caja",
+              "x": 47,
+              "y": 29,
+              "w": 26,
+              "h": 22,
+              "etiqueta": "SE QUEDA"
+            },
+            {
+              "tipo": "caja",
+              "x": 3,
+              "y": 48,
+              "w": 59,
+              "h": 23,
+              "etiqueta": "SE QUEDA"
+            }
+          ]
+        }
+      ],
+      "final": {
+        "titulo": "Mismo dormitorio. *Otra vida.*",
+        "voz": "Así lo reformaríamos.",
+        "etiqueta": "Mismo encuadre, misma ventana"
+      }
+    },
+    {
+      "tipo": "dato",
+      "antes_numero": "Tarima flotante instalada",
+      "numero": 40,
+      "sufijo": " €/m²",
+      "texto": "desde, *sin IVA*",
+      "nota": "Precio orientativo. El presupuesto, después de verlo.",
+      "voz": "Tarima flotante instalada, desde cuarenta euros el metro cuadrado, sin IVA."
+    },
+    {
+      "tipo": "cierre",
+      "voz": "Mans a l'Obra. Visita gratis. Lo hacemos todo nosotros."
+    }
+  ],
+  "texto": "¿Tienes un dormitorio así, con papel pintado y terrazo? 🛏️\n\nEsta es una idea de cómo lo reformaríamos, sin obra grande: fuera el papel pintado y paredes lisas en blanco roto, tarima flotante encima del terrazo (si el suelo está plano), lámpara nueva y techo pintado. La ventana y la cama se quedan.\n\nTarima flotante instalada desde 40 €/m², sin IVA. Precio orientativo: el presupuesto, después de verlo (la visita es gratis).\n\nImágenes creadas con IA: es una idea de reforma, no una obra nuestra.\n\nLo hacemos todo nosotros. Escríbenos por WhatsApp al 747 015 239.\n👉 Calcula tu presupuesto en 5 minutos: mansalobra.com\n\n—\n\nUn dormitori dels 80? Així el reformaríem: fora el paper pintat, parets llises, tarima flotant sobre el terratzo (si el terra és pla) i llum nou. Imatges creades amb IA: és una idea de reforma, no una obra nostra.\n👉 Calcula el teu pressupost en 5 minuts: mansalobra.com\n\n#reformes #reformas #sabadell #santcugat #santcugatdelvalles #lagarriga #valles #vallesoccidental #vallesoriental #terrassa #rubi #mansalobra #dormitorio #reformadormitorio #tarimaflotante #papelpintado #ideasdereforma"
+}
