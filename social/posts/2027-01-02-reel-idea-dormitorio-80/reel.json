@@ -8,8 +8,8 @@
   "escenas": [
     {
       "tipo": "plano",
-      "antes": "https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/contenido-redes/mansalobra/ideas/dormitorio-80-antes-1798879710052.png",
-      "despues": "https://vblyzzhixeoamcstnsqk.supabase.co/storage/v1/object/public/contenido-redes/mansalobra/ideas/dormitorio-80-despues-1798879791889.png",
+      "antes": "social/fotos/ideas/dormitorio-80-antes-1798879710052.png",
+      "despues": "social/fotos/ideas/dormitorio-80-despues-1798879791889.png",
       "titulo": "¿Dormitorio de *los 80*?",
       "etiqueta": "Un piso como hay miles en el Vallès",
       "voz": "¿Un dormitorio de los ochenta? Así lo reformaríamos, sin obra grande.",
